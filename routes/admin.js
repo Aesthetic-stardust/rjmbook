@@ -5,6 +5,7 @@ import { adminRoomManagement, adminCottageManagement } from "../controllers/room
 import { sentimentAnalysisDashboard, exportSentimentData } from "../controllers/sentimentAnalysisController.js";
 import { listStaff, createStaff, updateStaff, deleteStaff } from "../controllers/staffManagementController.js";
 import { getAuditLogs, getSessionLogs } from "../controllers/auditLogController.js";
+import { auditLog } from "../middleware/auditLogger.js";
 import { RoomType } from "../models/index.js";
 
 const router = express.Router();
@@ -14,7 +15,7 @@ router.get("/reservations", isAdmin, adminReservations);
 router.get("/reports",      isAdmin, adminReports);
 router.get("/room-availability", isAdmin, adminRoomAvailability);
 router.get("/payment-settings",  isAdmin, getPaymentSettings);
-router.post("/payment-settings", isAdmin, updatePaymentSettings);
+router.post("/payment-settings", isAdmin, auditLog("PAYMENT_SETTINGS_UPDATED", "settings", { description: "Updated payment settings" }), updatePaymentSettings);
 router.get("/reservation-calendar", isAdmin, async (req, res) => {
   try {
     const { Op } = await import("sequelize");
@@ -122,9 +123,9 @@ router.get("/book", isAdmin, async (req, res) => {
 
 // Staff management
 router.get("/staff",          isAdmin, listStaff);
-router.post("/staff",         isAdmin, createStaff);
-router.put("/staff/:id",      isAdmin, updateStaff);
-router.delete("/staff/:id",   isAdmin, deleteStaff);
+router.post("/staff",         isAdmin, auditLog("STAFF_CREATED", "staff", { description: "Created staff account" }), createStaff);
+router.put("/staff/:id",      isAdmin, auditLog("STAFF_UPDATED", "staff", { description: "Updated staff account" }), updateStaff);
+router.delete("/staff/:id",   isAdmin, auditLog("STAFF_DELETED", "staff", { description: "Deleted staff account" }), deleteStaff);
 
 // Security — Audit & Session logs
 router.get("/audit-logs",   isAdmin, getAuditLogs);

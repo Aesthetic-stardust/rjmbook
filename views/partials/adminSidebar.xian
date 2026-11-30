@@ -100,6 +100,12 @@
       <div class="my-3 border-t" style="border-color: rgba(255,255,255,.07);"></div>
       <p class="text-xs font-semibold uppercase tracking-widest px-3 mb-3" style="color: rgba(255,255,255,.3);">Account</p>
 
+      <a href="/admin/payment-settings"
+         class="sidebar-link {{#if (eq currentPage 'payment-settings')}}active{{/if}}">
+        <i class="fa-solid fa-peso-sign w-4 text-center flex-shrink-0"></i>
+        <span>Payment Settings</span>
+      </a>
+
       <a href="/admin/staff"
          class="sidebar-link {{#if (eq currentPage 'staff')}}active{{/if}}">
         <i class="fa-solid fa-user-tie w-4 text-center flex-shrink-0"></i>

@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import { User } from "../models/index.js";
+import { recordSessionEvent, writeAuditLog } from "../middleware/auditLogger.js";
 
 // Simple Login Page
 export async function simpleLoginPage(req, res) {
@@ -17,13 +18,31 @@ export async function simpleLogin(req, res) {
 
     const user = await User.findOne({ where: { email } });
 
-    if (!user) {
+    if (!user || !user.password) {
+      await recordSessionEvent(req, {
+        event: "login_failed",
+        email,
+        userId: user?.id ?? null,
+        userName: user?.name ?? null,
+        role: user?.role ?? null,
+        success: false,
+        failureReason: !user ? "Account not found" : "No local password (use Google Sign-In)"
+      });
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
     const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
+      await recordSessionEvent(req, {
+        event: "login_failed",
+        email,
+        userId: user.id,
+        userName: user.name,
+        role: user.role,
+        success: false,
+        failureReason: "Incorrect password"
+      });
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -32,6 +51,26 @@ export async function simpleLogin(req, res) {
     req.session.userEmail = user.email;
     req.session.userName = user.name;
     req.session.role = user.role;
+
+    await recordSessionEvent(req, {
+      event: "login",
+      userId: user.id,
+      userName: user.name,
+      role: user.role,
+      email: user.email,
+      success: true,
+      loggedInAt: new Date()
+    });
+
+    if (user.role === "admin" || user.role === "staff") {
+      await writeAuditLog(req, {
+        action: "USER_LOGIN",
+        module: "auth",
+        description: `${user.role.toUpperCase()} logged in (${user.email})`,
+        targetType: "User",
+        targetId: user.id
+      });
+    }
 
     // Redirect based on role
     const redirect = user.role === "admin" ? "/admin" : user.role === "staff" ? "/staff" : "/";
@@ -170,6 +209,14 @@ export async function register(req, res) {
       role: "user"
     });
 
+    await writeAuditLog(req, {
+      action: "USER_REGISTERED",
+      module: "auth",
+      description: `New guest account registered: ${user.email}`,
+      targetType: "User",
+      targetId: user.id
+    });
+
     res.json({ success: true, message: "Account created! Please login.", redirect: "/login" });
   } catch (err) {
     console.error("Registration error:", err);
@@ -218,6 +265,21 @@ export async function googleCallback(req, res) {
 
 // Logout Handler
 export async function logout(req, res) {
+  const logoutUser = req.session?.userId ? {
+    userId: req.session.userId,
+    userName: req.session.userName,
+    role: req.session.role,
+    email: req.session.userEmail
+  } : null;
+
+  if (logoutUser) {
+    await recordSessionEvent(req, {
+      event: "logout",
+      ...logoutUser,
+      success: true
+    });
+  }
+
   req.session.destroy((err) => {
     if (err) {
       console.error("Logout error:", err);

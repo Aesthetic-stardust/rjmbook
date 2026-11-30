@@ -5,6 +5,7 @@ import { Booking, Room, RoomType, Guest, Notification, PaymentSetting } from "..
 import { Op } from "sequelize";
 import { recordOccupancySnapshot } from "../services/ml/occupancyForecast.js";
 import { emailService } from "../services/emailService.js";
+import { writeAuditLog } from "../middleware/auditLogger.js";
 
 function parseDate(str) {
   if (!str) return null;
@@ -425,6 +426,15 @@ export async function createBooking(req, res) {
       await emailService.sendBookingCreated(recipientEmail, firstName || userName || 'Guest', booking, room?.RoomType?.name);
     }
 
+    writeAuditLog(req, {
+      action: "BOOKING_CREATED",
+      module: "bookings",
+      description: `New booking #${booking.id} created for ${cIn} to ${cOut} (Amount: ₱${totalAmount})`,
+      targetId: booking.id,
+      targetType: "Booking",
+      status: "success"
+    });
+
     res.json({ success: true, bookingId: booking.id, checkoutUrl });
   } catch (err) {
     console.error(err);
@@ -587,6 +597,15 @@ export async function updateBooking(req, res) {
         cancellationReason
       );
     }
+
+    writeAuditLog(req, {
+      action: "BOOKING_STATUS_CHANGED",
+      module: "bookings",
+      description: `Booking #${booking.id} status changed to ${status}${cancellationReason ? ` (Reason: ${cancellationReason})` : ''}`,
+      targetId: booking.id,
+      targetType: "Booking",
+      status: "success"
+    });
 
     res.json({ success: true, booking });
   } catch (err) {
@@ -862,6 +881,16 @@ export async function deleteBooking(req, res) {
     }
 
     await booking.destroy();
+
+    writeAuditLog(req, {
+      action: "BOOKING_DELETED",
+      module: "bookings",
+      description: `Booking #${id} deleted`,
+      targetId: id,
+      targetType: "Booking",
+      status: "success"
+    });
+
     res.json({ success: true, message: "Booking deleted successfully" });
   } catch (err) {
     console.error(`[deleteBooking] Error:`, err.message);

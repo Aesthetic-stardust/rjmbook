@@ -18,6 +18,7 @@ import reports from "./reports.js";
 import feedback from "./feedback.js";
 import account from "./account.js";
 import passport from "../config/passport.js";
+import { recordSessionEvent } from "../middleware/auditLogger.js";
 // import chats from "./chats.js";
 
 const router = express.Router();
@@ -59,6 +60,16 @@ router.get(
       req.session.userEmail = user.email;
       req.session.userName  = user.name;
       req.session.role      = user.role;
+
+      await recordSessionEvent(req, {
+        event: "login",
+        userId: user.id,
+        userName: user.name,
+        role: user.role,
+        email: user.email,
+        success: true,
+        loggedInAt: new Date()
+      });
 
       req.session.save((saveErr) => {
         if (saveErr) {
