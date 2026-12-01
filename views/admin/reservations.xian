@@ -276,7 +276,20 @@
                     <span class="badge badge-info">{{this.adults}} Adult(s)</span>
                     {{#if this.children}}<span class="badge badge-neutral ml-1">{{this.children}} Child(ren)</span>{{/if}}
                   </td>
-                  <td class="font-bold text-teal-700">₱{{this.totalAmount}}</td>
+                  <td class="font-bold text-teal-700">
+                    ₱{{this.totalAmount}}
+                    {{#if (eq this.paymentStatus 'for_verification')}}
+                      <div class="mt-1 text-[11px] font-normal text-blue-700">
+                        <span class="badge badge-info text-[10px]">For Verification</span><br>
+                        <span class="font-mono">{{this.paymentMethod}}: {{this.paymentReference}}</span>
+                        {{#if this.paymentReceipt}}
+                          · <a href="{{this.paymentReceipt}}" target="_blank" class="underline font-semibold">Receipt</a>
+                        {{/if}}
+                      </div>
+                    {{else if (eq this.paymentStatus 'paid')}}
+                      <div class="mt-1"><span class="badge badge-success text-[10px]">Paid</span></div>
+                    {{/if}}
+                  </td>
                   <td>
                     <span class="badge {{#if (eq this.status 'pending')}}badge-warning{{/if}}{{#if (eq this.status 'confirmed')}}badge-success{{/if}}{{#if (eq this.status 'checked_in')}}badge-info{{/if}}">
                       {{this.status}}
@@ -285,6 +298,9 @@
                   <td class="text-center">
                     <div class="flex gap-1 justify-center items-center flex-nowrap overflow-x-auto">
                       <a href="/bookings/{{this.id}}" class="btn btn-xs btn-secondary whitespace-nowrap"><i class="fa-solid fa-eye text-xs"></i> View</a>
+                      {{#if (eq this.paymentStatus 'for_verification')}}
+                      <button class="btn btn-xs whitespace-nowrap" style="background:#059669;color:#fff;" data-action="verify-approve" data-id="{{this.id}}"><i class="fa-solid fa-circle-check text-xs"></i> Approve &amp; Paid</button>
+                      {{/if}}
                       {{#if (eq this.status 'pending')}}
                       <button class="btn btn-xs btn-primary whitespace-nowrap" data-action="confirm" data-id="{{this.id}}"><i class="fa-solid fa-check text-xs"></i> Confirm</button>
                       <button class="btn btn-xs btn-danger whitespace-nowrap" data-action="cancel" data-id="{{this.id}}"><i class="fa-solid fa-xmark text-xs"></i> Cancel</button>
@@ -382,7 +398,20 @@
                     <span class="badge badge-info">{{this.adults}} Adult(s)</span>
                     {{#if this.children}}<span class="badge badge-neutral ml-1">{{this.children}} Child(ren)</span>{{/if}}
                   </td>
-                  <td class="font-bold text-teal-700">₱{{this.totalAmount}}</td>
+                  <td class="font-bold text-teal-700">
+                    ₱{{this.totalAmount}}
+                    {{#if (eq this.paymentStatus 'for_verification')}}
+                      <div class="mt-1 text-[11px] font-normal text-blue-700">
+                        <span class="badge badge-info text-[10px]">For Verification</span><br>
+                        <span class="font-mono">{{this.paymentMethod}}: {{this.paymentReference}}</span>
+                        {{#if this.paymentReceipt}}
+                          · <a href="{{this.paymentReceipt}}" target="_blank" class="underline font-semibold">Receipt</a>
+                        {{/if}}
+                      </div>
+                    {{else if (eq this.paymentStatus 'paid')}}
+                      <div class="mt-1"><span class="badge badge-success text-[10px]">Paid</span></div>
+                    {{/if}}
+                  </td>
                   <td class="text-xs text-gray-500 max-w-[160px] truncate" title="{{this.cancellationReason}}">
                     {{#if this.cancellationReason}}{{this.cancellationReason}}{{else}}<span class="text-gray-300">—</span>{{/if}}
                   </td>
@@ -480,7 +509,20 @@
                     <span class="badge badge-info">{{this.adults}} Adult(s)</span>
                     {{#if this.children}}<span class="badge badge-neutral ml-1">{{this.children}} Child(ren)</span>{{/if}}
                   </td>
-                  <td class="font-bold text-teal-700">₱{{this.totalAmount}}</td>
+                  <td class="font-bold text-teal-700">
+                    ₱{{this.totalAmount}}
+                    {{#if (eq this.paymentStatus 'for_verification')}}
+                      <div class="mt-1 text-[11px] font-normal text-blue-700">
+                        <span class="badge badge-info text-[10px]">For Verification</span><br>
+                        <span class="font-mono">{{this.paymentMethod}}: {{this.paymentReference}}</span>
+                        {{#if this.paymentReceipt}}
+                          · <a href="{{this.paymentReceipt}}" target="_blank" class="underline font-semibold">Receipt</a>
+                        {{/if}}
+                      </div>
+                    {{else if (eq this.paymentStatus 'paid')}}
+                      <div class="mt-1"><span class="badge badge-success text-[10px]">Paid</span></div>
+                    {{/if}}
+                  </td>
                   <td><span class="badge badge-neutral">checked out</span></td>
                   <td class="text-center">
                     <a href="/bookings/{{this.id}}" class="btn btn-xs btn-secondary whitespace-nowrap"><i class="fa-solid fa-eye text-xs"></i> View</a>
@@ -801,11 +843,31 @@
       const action = btn.dataset.action;
       const id     = parseInt(btn.dataset.id);
       if (action === 'confirm')       confirmBooking(id);
+      else if (action === 'verify-approve') verifyApproveBooking(id);
       else if (action === 'cancel')   cancelBooking(id);
       else if (action === 'checkin')  checkIn(id);
       else if (action === 'earlycheckout') earlyCheckout(id);
       else if (action === 'reactivate')    reactivateBooking(id);
     });
+
+    async function verifyApproveBooking(id) {
+      if (!confirm('Have you verified the exact amount and reference number in your GCash/Maya app? Mark as Paid & Confirm booking?')) return;
+      try {
+        const res = await fetch(`/bookings/${id}/verify-payment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'approve' })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          window.location.reload();
+        } else {
+          alert(data.error || 'Failed to approve payment');
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
 
     // ── Cancellation modal buttons ──
     const confirmBtn = document.getElementById('confirmCancelBtn');

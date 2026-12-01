@@ -177,15 +177,17 @@
                 </div>
                 <span class="text-sm font-bold
                   {{#if (eq booking.paymentStatus 'paid')}}text-green-600
+                  {{else if (eq booking.paymentStatus 'for_verification')}}text-blue-600
                   {{else if (eq booking.paymentStatus 'failed')}}text-red-600
                   {{else if (eq booking.paymentStatus 'refunded')}}text-purple-600
                   {{else}}text-amber-600{{/if}}">
                   <i class="fa-solid
                     {{#if (eq booking.paymentStatus 'paid')}}fa-circle-check
+                    {{else if (eq booking.paymentStatus 'for_verification')}}fa-hourglass-half
                     {{else if (eq booking.paymentStatus 'failed')}}fa-circle-xmark
                     {{else if (eq booking.paymentStatus 'refunded')}}fa-rotate-left
                     {{else}}fa-clock{{/if}} mr-1"></i>
-                  {{booking.paymentStatus}}
+                  {{#if (eq booking.paymentStatus 'for_verification')}}For Verification{{else}}{{booking.paymentStatus}}{{/if}}
                 </span>
               </div>
 
@@ -221,6 +223,35 @@
                   <i class="fa-solid fa-circle-xmark mr-1"></i> Cancellation Reason
                 </p>
                 <p class="text-sm text-red-800">{{booking.cancellationReason}}</p>
+              </div>
+              {{/if}}
+
+              {{#if (or booking.paymentReference booking.paymentReceipt)}}
+              <div class="mt-4 p-4 rounded-2xl border {{#if (eq booking.paymentStatus 'for_verification')}}border-blue-300 bg-blue-50/70{{else}}border-gray-200 bg-gray-50{{/if}}">
+                <p class="text-xs font-bold uppercase tracking-wider mb-2 {{#if (eq booking.paymentStatus 'for_verification')}}text-blue-700{{else}}text-gray-600{{/if}}">
+                  <i class="fa-solid fa-receipt mr-1"></i> Manual Payment Proof
+                </p>
+                <div class="text-xs text-gray-700 space-y-1 mb-3">
+                  {{#if booking.paymentMethod}}<p>Method: <strong>{{booking.paymentMethod}}</strong></p>{{/if}}
+                  {{#if booking.paymentReference}}<p>Reference No.: <strong class="font-mono text-sm">{{booking.paymentReference}}</strong></p>{{/if}}
+                </div>
+                {{#if booking.paymentReceipt}}
+                <a href="{{booking.paymentReceipt}}" target="_blank" class="block mb-3">
+                  <img src="{{booking.paymentReceipt}}" alt="Payment Receipt" class="max-h-56 rounded-xl border border-gray-200 object-contain bg-white p-1 hover:opacity-90 transition-opacity">
+                  <span class="text-[11px] text-teal-600 hover:underline mt-1 inline-block"><i class="fa-solid fa-up-right-from-square mr-1"></i>View Full Receipt</span>
+                </a>
+                {{/if}}
+                {{#if (eq booking.paymentStatus 'for_verification')}}
+                <p class="text-[11px] text-amber-700 mb-3"><i class="fa-solid fa-shield-halved mr-1"></i>Verify the exact amount and reference number in your GCash/Maya app before approving.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="verifyPayment('approve')" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Approve &amp; Mark Paid
+                  </button>
+                  <button type="button" onclick="verifyPayment('reject')" class="btn btn-sm btn-danger">
+                    <i class="fa-solid fa-circle-xmark mr-1"></i> Reject Proof
+                  </button>
+                </div>
+                {{/if}}
               </div>
               {{/if}}
             </div>
@@ -317,5 +348,29 @@
   }
   // confirmAdminLogout is defined in footer.xian
 })();
+
+async function verifyPayment(action) {
+  let reason = '';
+  if (action === 'reject') {
+    reason = prompt('Reason for rejecting this payment proof (optional):') || '';
+  } else {
+    if (!confirm('Have you verified the exact amount and reference number in your GCash/Maya app? Approve and confirm this booking?')) return;
+  }
+  try {
+    const res = await fetch('/bookings/{{booking.id}}/verify-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, reason })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      window.location.reload();
+    } else {
+      alert(data.error || 'Failed to update payment status');
+    }
+  } catch (err) {
+    alert('Error: ' + err.message);
+  }
+}
 </script>
 </body>

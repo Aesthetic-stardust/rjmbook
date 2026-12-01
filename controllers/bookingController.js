@@ -337,16 +337,20 @@ export async function createBooking(req, res) {
     let downPct = null;
     let downAmount = null;
     let initialPaymentStatus = 'unpaid';
+    let paymentDeadline = null;
 
     if (!isAdminOrStaff) {
       // Read global setting (fallback to 100% if row is missing)
       const [setting] = await PaymentSetting.findOrCreate({
         where: { id: 1 },
-        defaults: { downPaymentPercent: 100 }
+        defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
       });
-      downPct = setting.downPaymentPercent;           // 0 | 50 | 100
+      downPct = setting.downPaymentPercent;           // 0 | 5 | 50 | 100
       downAmount = parseFloat(((totalAmount * downPct) / 100).toFixed(2));
-      if (downPct === 100) initialPaymentStatus = 'paid'; // will be confirmed by webhook
+      if (downPct > 0) {
+        const timeoutHours = setting.paymentTimeoutHours || 6;
+        paymentDeadline = new Date(Date.now() + timeoutHours * 3600 * 1000);
+      }
     }
 
     const booking = await Booking.create({
@@ -363,82 +367,21 @@ export async function createBooking(req, res) {
       rateType: null,
       downPaymentPercent: downPct,
       downPaymentAmount: downAmount,
-      paymentStatus: initialPaymentStatus
+      paymentStatus: initialPaymentStatus,
+      paymentDeadline
     });
     await recordOccupancySnapshot(cIn);
 
-    // --- MAYA INTEGRATION ---
-    // Only triggered for online guest bookings where the policy requires payment.
+    // --- MANUAL GCASH / MAYA QR PAYMENT ---
+    // For online guest bookings where the policy requires upfront payment,
+    // redirect to the Manual Payment Page to scan QR and upload proof of payment.
     let checkoutUrl = null;
-    console.log('[MAYA DEBUG] MAYA_PUBLIC_KEY:', process.env.MAYA_PUBLIC_KEY ? 'SET (' + process.env.MAYA_PUBLIC_KEY.substring(0, 10) + '...)' : 'NOT SET');
-    console.log('[MAYA DEBUG] User role:', req.session.role, '| downPct:', downPct);
-
-    if (process.env.MAYA_PUBLIC_KEY && !isAdminOrStaff && downPct > 0) {
-      try {
-        const chargeAmount = downAmount; // amount the customer pays now
-        const mayaApiUrl = process.env.MAYA_API_URL || 'https://pg-sandbox.paymaya.com/checkout/v1/checkouts';
-        const encodedAuth = Buffer.from(process.env.MAYA_PUBLIC_KEY + ':').toString('base64');
-
-        const itemLabel = downPct === 100
-          ? `${room.RoomType?.name} — Full Payment`
-          : `${room.RoomType?.name} — ${downPct}% Down Payment`;
-
-        const mayaPayload = {
-          totalAmount: {
-            value: parseFloat(chargeAmount).toFixed(2),
-            currency: 'PHP'
-          },
-          buyer: {
-            firstName: firstName || 'Guest',
-            lastName: lastName || '',
-            contact: {
-              phone: phone || '',
-              email: email || ''
-            }
-          },
-          items: [
-            {
-              name: itemLabel,
-              quantity: 1,
-              amount: { value: parseFloat(chargeAmount).toFixed(2) },
-              totalAmount: { value: parseFloat(chargeAmount).toFixed(2) }
-            }
-          ],
-          requestReferenceNumber: booking.id.toString(),
-          redirectUrl: {
-            success: `${req.protocol}://${req.get('host')}/bookings/${booking.id}?payment=success`,
-            failure: `${req.protocol}://${req.get('host')}/bookings/${booking.id}?payment=failed`,
-            cancel: `${req.protocol}://${req.get('host')}/bookings/${booking.id}?payment=cancelled`
-          }
-        };
-
-        console.log('[MAYA DEBUG] Sending request to:', mayaApiUrl, '| charge:', chargeAmount);
-        const response = await fetch(mayaApiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Basic ${encodedAuth}`
-          },
-          body: JSON.stringify(mayaPayload)
-        });
-
-        console.log('[MAYA DEBUG] Response status:', response.status);
-        if (response.ok) {
-          const data = await response.json();
-          console.log('[MAYA DEBUG] SUCCESS! Checkout URL:', data.redirectUrl);
-          checkoutUrl = data.redirectUrl;
-          booking.paymentUrl = checkoutUrl;
-          booking.transactionId = data.checkoutId;
-          await booking.save();
-        } else {
-          const errorText = await response.text();
-          console.error("[MAYA DEBUG] API Error:", response.status, errorText);
-        }
-      } catch (mayaErr) {
-        console.error("[MAYA DEBUG] Failed to create Maya checkout:", mayaErr);
-      }
+    if (!isAdminOrStaff && downPct > 0) {
+      checkoutUrl = `/bookings/${booking.id}/pay`;
+      booking.paymentUrl = checkoutUrl;
+      await booking.save();
     }
-    // ------------------------
+    // --------------------------------------
 
     // Send email notification for booking creation
     const recipientEmail = email || userEmail;
@@ -952,5 +895,186 @@ export async function handleMayaWebhook(req, res) {
   } catch (err) {
     console.error("Maya Webhook Error:", err);
     res.status(500).send('Error');
+  }
+}
+
+/**
+ * Render the Manual GCash / Maya QR Payment Page for a booking
+ */
+export async function manualPaymentPage(req, res) {
+  try {
+    const booking = await Booking.findByPk(req.params.id, {
+      include: [
+        { model: Room, include: [RoomType] },
+        { model: Guest }
+      ]
+    });
+    if (!booking) return res.status(404).send("Booking not found");
+
+    const role = req.session.role;
+    const userId = req.session.userId;
+    if (role !== 'admin' && role !== 'staff') {
+      const owns = await Guest.findOne({ where: { id: booking.guestId, userId } });
+      if (!owns) return res.status(403).send("Access denied");
+    }
+
+    const [setting] = await PaymentSetting.findOrCreate({
+      where: { id: 1 },
+      defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
+    });
+
+    const bookingData = booking.toJSON();
+    const total = parseFloat(bookingData.totalAmount || 0);
+    const amountDue = parseFloat(bookingData.downPaymentAmount || bookingData.totalAmount || 0);
+    const balanceDue = Math.max(0, total - amountDue).toFixed(2);
+
+    res.render("bookings/manual-payment", {
+      title: `Pay Booking #${booking.id} | RJM Beach Resort`,
+      booking: bookingData,
+      setting: setting.toJSON(),
+      hasAnyAccount: Boolean(setting.gcashQrImage || setting.gcashNumber || setting.mayaQrImage || setting.mayaNumber),
+      amountDue: amountDue.toFixed(2),
+      balanceDue,
+      error: req.query.error || null
+    });
+  } catch (err) {
+    console.error("[manualPaymentPage]", err);
+    res.status(500).send(err.message);
+  }
+}
+
+/**
+ * Guest submits Proof of Payment (Payment Method, Reference Number, Receipt Screenshot)
+ */
+export async function submitPaymentProof(req, res) {
+  try {
+    const booking = await Booking.findByPk(req.params.id, {
+      include: [{ model: Guest }]
+    });
+    if (!booking) return res.status(404).send("Booking not found");
+
+    const role = req.session.role;
+    const userId = req.session.userId;
+    if (role !== 'admin' && role !== 'staff') {
+      const owns = await Guest.findOne({ where: { id: booking.guestId, userId } });
+      if (!owns) return res.status(403).send("Access denied");
+    }
+
+    const { paymentMethod, paymentReference } = req.body;
+    if (!paymentMethod || !paymentReference || !paymentReference.trim()) {
+      return res.redirect(`/bookings/${booking.id}/pay?error=${encodeURIComponent("Please select a payment method and enter your reference number.")}`);
+    }
+    if (!req.file) {
+      return res.redirect(`/bookings/${booking.id}/pay?error=${encodeURIComponent("Please upload a screenshot of your payment receipt.")}`);
+    }
+
+    booking.paymentMethod = paymentMethod.trim();
+    booking.paymentReference = paymentReference.trim();
+    booking.paymentReceipt = `/uploads/receipts/${req.file.filename}`;
+    booking.paymentSubmittedAt = new Date();
+    booking.paymentStatus = 'for_verification';
+    await booking.save();
+
+    await Notification.create({
+      bookingId: booking.id,
+      type: 'pending',
+      message: `Payment proof submitted for Booking #${booking.id} (${booking.paymentMethod}, Ref: ${booking.paymentReference}). Pending admin verification.`
+    });
+
+    writeAuditLog(req, {
+      action: "PAYMENT_PROOF_SUBMITTED",
+      module: "bookings",
+      description: `Proof of payment submitted for Booking #${booking.id} (${booking.paymentMethod} Ref: ${booking.paymentReference})`,
+      targetId: booking.id,
+      targetType: "Booking",
+      status: "success"
+    });
+
+    res.redirect(`/bookings/${booking.id}?proof=submitted`);
+  } catch (err) {
+    console.error("[submitPaymentProof]", err);
+    res.redirect(`/bookings/${req.params.id}/pay?error=${encodeURIComponent(err.message)}`);
+  }
+}
+
+/**
+ * Admin / Staff approves or rejects manual payment proof
+ */
+export async function verifyBookingPayment(req, res) {
+  try {
+    const role = req.session.role;
+    if (role !== 'admin' && role !== 'staff') {
+      return res.status(403).json({ success: false, error: "Access denied" });
+    }
+
+    const { action, reason } = req.body;
+    const booking = await Booking.findByPk(req.params.id, {
+      include: [
+        { model: Room, include: [RoomType] },
+        { model: Guest }
+      ]
+    });
+    if (!booking) return res.status(404).json({ success: false, error: "Booking not found" });
+
+    if (action === 'approve') {
+      booking.paymentStatus = 'paid';
+      if (booking.status === 'pending') {
+        booking.status = 'confirmed';
+      }
+      await booking.save();
+
+      await Notification.create({
+        bookingId: booking.id,
+        type: 'confirmed',
+        message: `Your payment (${booking.paymentMethod || 'Manual'} Ref: ${booking.paymentReference || 'N/A'}) for Booking #${booking.id} has been verified and your booking is confirmed!`
+      });
+
+      if (booking.Guest?.email) {
+        await emailService.sendPaymentSuccess(
+          booking.Guest.email,
+          booking.Guest.firstName,
+          booking,
+          booking.Room?.RoomType?.name
+        );
+      }
+
+      writeAuditLog(req, {
+        action: "PAYMENT_APPROVED",
+        module: "bookings",
+        description: `Approved manual payment for Booking #${booking.id} (${booking.paymentMethod || ''} Ref: ${booking.paymentReference || ''})`,
+        targetId: booking.id,
+        targetType: "Booking",
+        status: "success"
+      });
+
+      return res.json({ success: true, booking });
+    }
+
+    if (action === 'reject') {
+      booking.paymentStatus = 'unpaid';
+      await booking.save();
+
+      await Notification.create({
+        bookingId: booking.id,
+        type: 'pending',
+        message: `Your payment proof for Booking #${booking.id} could not be verified${reason ? `: ${reason}` : ''}. Please re-submit a valid receipt.`
+      });
+
+      writeAuditLog(req, {
+        action: "PAYMENT_REJECTED",
+        module: "bookings",
+        description: `Rejected payment proof for Booking #${booking.id}${reason ? ` (${reason})` : ''}`,
+        targetId: booking.id,
+        targetType: "Booking",
+        status: "warning"
+      });
+
+      return res.json({ success: true, booking });
+    }
+
+    return res.status(400).json({ success: false, error: "Invalid action" });
+  } catch (err) {
+    console.error("[verifyBookingPayment]", err);
+    res.status(500).json({ success: false, error: err.message });
   }
 }

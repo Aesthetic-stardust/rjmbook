@@ -6,6 +6,7 @@ import { sentimentAnalysisDashboard, exportSentimentData } from "../controllers/
 import { listStaff, createStaff, updateStaff, deleteStaff } from "../controllers/staffManagementController.js";
 import { getAuditLogs, getSessionLogs } from "../controllers/auditLogController.js";
 import { auditLog } from "../middleware/auditLogger.js";
+import { qrUpload } from "../middleware/upload.js";
 import { RoomType } from "../models/index.js";
 
 const router = express.Router();
@@ -15,7 +16,16 @@ router.get("/reservations", isAdmin, adminReservations);
 router.get("/reports",      isAdmin, adminReports);
 router.get("/room-availability", isAdmin, adminRoomAvailability);
 router.get("/payment-settings",  isAdmin, getPaymentSettings);
-router.post("/payment-settings", isAdmin, auditLog("PAYMENT_SETTINGS_UPDATED", "settings", { description: "Updated payment settings" }), updatePaymentSettings);
+router.post(
+  "/payment-settings",
+  isAdmin,
+  qrUpload.fields([
+    { name: "gcashQrImage", maxCount: 1 },
+    { name: "mayaQrImage", maxCount: 1 }
+  ]),
+  auditLog("PAYMENT_SETTINGS_UPDATED", "settings", { description: "Updated payment settings" }),
+  updatePaymentSettings
+);
 router.get("/reservation-calendar", isAdmin, async (req, res) => {
   try {
     const { Op } = await import("sequelize");

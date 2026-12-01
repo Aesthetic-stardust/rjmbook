@@ -45,6 +45,25 @@ export async function runAutoStatusUpdate() {
     if (completedCount > 0) {
       console.log(`[Cron] Auto-checked-out ${completedCount} overdue booking(s).`);
     }
+
+    // 3. Auto-cancel: pending bookings past their paymentDeadline with no proof submitted
+    const [expiredUnpaidCount] = await Booking.update(
+      {
+        status: 'cancelled',
+        cancellationReason: 'Automatically cancelled: proof of payment was not submitted within the time limit.'
+      },
+      {
+        where: {
+          status: 'pending',
+          paymentStatus: 'unpaid',
+          downPaymentPercent: { [Op.gt]: 0 },
+          paymentDeadline: { [Op.lt]: new Date() }
+        }
+      }
+    );
+    if (expiredUnpaidCount > 0) {
+      console.log(`[Cron] Auto-cancelled ${expiredUnpaidCount} unpaid booking(s) past payment deadline.`);
+    }
   } catch (error) {
     console.error('[Cron] Error during auto-status update:', error);
   }
@@ -59,6 +78,11 @@ export const initCronJobs = () => {
   // ── Run immediately at startup to catch any bookings that passed their checkout
   //    date while the server was down ──
   runAutoStatusUpdate();
+
+  // Check every 30 minutes for unpaid bookings past their payment deadline
+  cron.schedule('*/30 * * * *', () => {
+    runAutoStatusUpdate();
+  });
 
   // Run every day at 8:00 AM
   // Schedule format: 'minute hour dayOfMonth month dayOfWeek'

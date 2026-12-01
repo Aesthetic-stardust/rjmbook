@@ -32,10 +32,10 @@ export async function adminDashboard(req, res) {
       const todayDate = new Date();
       todayDate.setHours(0, 0, 0, 0);
       const bookedToday = allBookings.filter(b => {
-        const ci = new Date(b.checkIn); ci.setHours(0,0,0,0);
-        const co = new Date(b.earlyCheckoutDate || b.checkOut); co.setHours(0,0,0,0);
+        const ci = new Date(b.checkIn); ci.setHours(0, 0, 0, 0);
+        const co = new Date(b.earlyCheckoutDate || b.checkOut); co.setHours(0, 0, 0, 0);
         return (b.status === 'confirmed' || b.status === 'checked_in') &&
-               ci <= todayDate && todayDate < co;
+          ci <= todayDate && todayDate < co;
       }).length;
       occupancyRate = Math.round((bookedToday / totalRooms) * 100);
     }
@@ -60,10 +60,10 @@ export async function adminDashboard(req, res) {
 
     // Feedback summary
     const allFeedback = await Feedback.findAll();
-    const totalFeedback    = allFeedback.length;
+    const totalFeedback = allFeedback.length;
     const positiveFeedback = allFeedback.filter(f => f.sentiment === 'positive').length;
     const negativeFeedback = allFeedback.filter(f => f.sentiment === 'negative').length;
-    const neutralFeedback  = allFeedback.filter(f => f.sentiment === 'neutral').length;
+    const neutralFeedback = allFeedback.filter(f => f.sentiment === 'neutral').length;
 
     // Average guest rating
     const ratings = allFeedback.filter(f => f.rating).map(f => f.rating);
@@ -104,7 +104,7 @@ export async function adminDashboard(req, res) {
 }
 
 export async function adminReports(req, res) {
-  res.render("admin/reports", { 
+  res.render("admin/reports", {
     title: "Generate Reports | RJMBook"
   });
 }
@@ -114,40 +114,40 @@ export async function adminReservations(req, res) {
     const PAGE_SIZE = 15;
 
     // ── Sort params ──
-    const sortBy    = req.query.sortBy    || 'checkIn';
+    const sortBy = req.query.sortBy || 'checkIn';
     const sortOrder = req.query.sortOrder || 'DESC';
     const sortFieldMap = { id: 'id', guestName: 'Guest.firstName', checkIn: 'checkIn', checkOut: 'checkOut' };
-    const sortField    = sortFieldMap[sortBy] || 'checkIn';
+    const sortField = sortFieldMap[sortBy] || 'checkIn';
     const validSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
     // ── Year / month filter params ──
-    const now          = new Date();
-    const filterYear   = parseInt(req.query.year)  || null;
-    const filterMonth  = parseInt(req.query.month) || null;  // 1-based (1 = Jan)
-    const activeTab    = req.query.tab || 'active'; // active | cancelled | archive
+    const now = new Date();
+    const filterYear = parseInt(req.query.year) || null;
+    const filterMonth = parseInt(req.query.month) || null;  // 1-based (1 = Jan)
+    const activeTab = req.query.tab || 'active'; // active | cancelled | archive
 
     // ── Page params (per-tab) ──
-    const activePage    = Math.max(1, parseInt(req.query.activePage)    || 1);
+    const activePage = Math.max(1, parseInt(req.query.activePage) || 1);
     const cancelledPage = Math.max(1, parseInt(req.query.cancelledPage) || 1);
-    const archivePage   = Math.max(1, parseInt(req.query.archivePage)   || 1);
+    const archivePage = Math.max(1, parseInt(req.query.archivePage) || 1);
 
     // ── Build date-range WHERE clause ──
     function buildDateWhere() {
       if (!filterYear && !filterMonth) return {};
       if (filterYear && filterMonth) {
         const start = new Date(filterYear, filterMonth - 1, 1);
-        const end   = new Date(filterYear, filterMonth, 0, 23, 59, 59); // last day of month
+        const end = new Date(filterYear, filterMonth, 0, 23, 59, 59); // last day of month
         return { checkIn: { [Op.between]: [start, end] } };
       }
       if (filterYear) {
         const start = new Date(filterYear, 0, 1);
-        const end   = new Date(filterYear, 11, 31, 23, 59, 59);
+        const end = new Date(filterYear, 11, 31, 23, 59, 59);
         return { checkIn: { [Op.between]: [start, end] } };
       }
       // month without year → current year
-      const year  = now.getFullYear();
+      const year = now.getFullYear();
       const start = new Date(year, filterMonth - 1, 1);
-      const end   = new Date(year, filterMonth, 0, 23, 59, 59);
+      const end = new Date(year, filterMonth, 0, 23, 59, 59);
       return { checkIn: { [Op.between]: [start, end] } };
     }
     const dateWhere = buildDateWhere();
@@ -185,27 +185,27 @@ export async function adminReservations(req, res) {
       distinct: true
     });
 
-    const plainBookings      = activeRows.map(b => b.toJSON());
-    const completedBookings  = archiveRows.map(b => b.toJSON());
-    const cancelledBookings  = cancelledRows.map(b => b.toJSON());
+    const plainBookings = activeRows.map(b => b.toJSON());
+    const completedBookings = archiveRows.map(b => b.toJSON());
+    const cancelledBookings = cancelledRows.map(b => b.toJSON());
 
     // ── Counts for stat cards (unfiltered totals) ──
     const confirmedCount = plainBookings.filter(b => b.status === 'confirmed').length;
-    const pendingCount   = plainBookings.filter(b => b.status === 'pending').length;
+    const pendingCount = plainBookings.filter(b => b.status === 'pending').length;
 
     // ── Pagination helpers ──
     function makePagination(total, currentPage) {
       const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
       return {
         total,
-        page:       currentPage,
+        page: currentPage,
         totalPages,
-        hasPrev:    currentPage > 1,
-        hasNext:    currentPage < totalPages,
-        prevPage:   currentPage - 1,
-        nextPage:   currentPage + 1,
+        hasPrev: currentPage > 1,
+        hasNext: currentPage < totalPages,
+        prevPage: currentPage - 1,
+        nextPage: currentPage + 1,
         pages: Array.from({ length: totalPages }, (_, i) => ({
-          num:     i + 1,
+          num: i + 1,
           isCurrent: i + 1 === currentPage
         }))
       };
@@ -213,26 +213,26 @@ export async function adminReservations(req, res) {
 
     // ── Available years for the year-filter dropdown ──
     const [minRow] = await Booking.findAll({ attributes: [[fn('MIN', col('checkIn')), 'minDate']], raw: true });
-    const minYear  = minRow && minRow.minDate ? new Date(minRow.minDate).getFullYear() : now.getFullYear();
-    const years    = Array.from({ length: now.getFullYear() - minYear + 1 }, (_, i) => minYear + i).reverse();
+    const minYear = minRow && minRow.minDate ? new Date(minRow.minDate).getFullYear() : now.getFullYear();
+    const years = Array.from({ length: now.getFullYear() - minYear + 1 }, (_, i) => minYear + i).reverse();
 
     res.render("admin/reservations", {
       title: "Reservations Management | RJMBook",
-      bookings:          plainBookings,
+      bookings: plainBookings,
       completedBookings,
       cancelledBookings,
       // stat card totals (full counts, not page-sliced)
-      totalBookings:   activeTotal,
+      totalBookings: activeTotal,
       confirmedCount,
       pendingCount,
-      cancelledCount:  cancelledTotal,
-      completedCount:  archiveTotal,
+      cancelledCount: cancelledTotal,
+      completedCount: archiveTotal,
       // pagination objects
-      activePagination:    makePagination(activeTotal,    activePage),
+      activePagination: makePagination(activeTotal, activePage),
       cancelledPagination: makePagination(cancelledTotal, cancelledPage),
-      archivePagination:   makePagination(archiveTotal,   archivePage),
+      archivePagination: makePagination(archiveTotal, archivePage),
       // filter state
-      filterYear:  filterYear  || '',
+      filterYear: filterYear || '',
       filterMonth: filterMonth || '',
       activeTab,
       years,
@@ -265,7 +265,7 @@ export async function adminFeedback(req, res) {
     const negativeCount = feedbacks.filter(f => f.sentiment === 'negative').length;
     const neutralCount = feedbacks.filter(f => f.sentiment === 'neutral').length;
 
-    res.render("admin/feedback", { 
+    res.render("admin/feedback", {
       title: "Guest Feedback & Sentiment Analysis | RJMBook",
       feedbacks: feedbacks.map(f => f.toJSON()),
       totalFeedback,
@@ -278,7 +278,7 @@ export async function adminFeedback(req, res) {
     });
   } catch (err) {
     console.error("Feedback error:", err);
-    res.render("admin/feedback", { 
+    res.render("admin/feedback", {
       title: "Guest Feedback & Sentiment Analysis | RJMBook",
       feedbacks: [],
       totalFeedback: 0,
@@ -322,7 +322,7 @@ export async function adminRoomAvailability(req, res) {
       return rj;
     });
 
-    const totalRooms    = rooms.length;
+    const totalRooms = rooms.length;
     const occupiedCount = occupiedRoomIds.size;
     const availableCount = totalRooms - occupiedCount;
 
@@ -366,10 +366,32 @@ export async function updatePaymentSettings(req, res) {
     if (![0, 5, 50, 100].includes(pct)) {
       return res.status(400).send("Invalid percentage. Must be 0, 5, 50, or 100.");
     }
-    await PaymentSetting.update(
-      { downPaymentPercent: pct },
-      { where: { id: 1 } }
-    );
+
+    const timeoutRaw = parseInt(req.body.paymentTimeoutHours, 10);
+    const paymentTimeoutHours = (!isNaN(timeoutRaw) && timeoutRaw >= 1 && timeoutRaw <= 72) ? timeoutRaw : 6;
+
+    const updateData = {
+      downPaymentPercent: pct,
+      gcashName: (req.body.gcashName || "").trim() || null,
+      gcashNumber: (req.body.gcashNumber || "").trim() || null,
+      mayaName: (req.body.mayaName || "").trim() || null,
+      mayaNumber: (req.body.mayaNumber || "").trim() || null,
+      paymentTimeoutHours
+    };
+
+    if (req.files?.gcashQrImage?.[0]) {
+      updateData.gcashQrImage = `/uploads/qr/${req.files.gcashQrImage[0].filename}`;
+    } else if (req.body.removeGcashQr === "1") {
+      updateData.gcashQrImage = null;
+    }
+
+    if (req.files?.mayaQrImage?.[0]) {
+      updateData.mayaQrImage = `/uploads/qr/${req.files.mayaQrImage[0].filename}`;
+    } else if (req.body.removeMayaQr === "1") {
+      updateData.mayaQrImage = null;
+    }
+
+    await PaymentSetting.update(updateData, { where: { id: 1 } });
     res.redirect("/admin/payment-settings?saved=1");
   } catch (err) {
     console.error("[updatePaymentSettings]", err);

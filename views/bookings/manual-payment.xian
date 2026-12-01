@@ -1,0 +1,173 @@
+{{> head }}
+<body class="font-body" style="background:#f1f5f9;">
+  {{> nav }}
+
+  <main class="max-w-4xl mx-auto px-4 py-10">
+    <!-- Header -->
+    <div class="mb-6">
+      <a href="/bookings/{{booking.id}}" class="text-xs font-semibold text-teal-600 hover:underline inline-flex items-center gap-1 mb-2">
+        <i class="fa-solid fa-arrow-left"></i> Back to Booking #{{booking.id}}
+      </a>
+      <h1 class="text-2xl font-bold text-gray-900 font-display">Complete Your Payment</h1>
+      <p class="text-sm text-gray-500 mt-1">Scan the QR code or transfer to our official account, then upload your proof of payment below.</p>
+    </div>
+
+    {{#if error}}
+    <div class="alert alert-error mb-6">
+      <i class="fa-solid fa-circle-xmark flex-shrink-0"></i>
+      <span>{{error}}</span>
+    </div>
+    {{/if}}
+
+    <!-- Amount Due Banner -->
+    <div class="rounded-2xl p-6 mb-6 text-white shadow-lg" style="background: linear-gradient(135deg,#0f172a 0%,#134e4a 100%);">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-teal-300 font-semibold">Booking #{{booking.id}} · {{booking.Room.RoomType.name}}</p>
+          <p class="text-3xl font-extrabold font-display mt-1">₱{{amountDue}}</p>
+          <p class="text-xs text-teal-100 mt-1">
+            {{booking.downPaymentPercent}}% Down Payment of ₱{{booking.totalAmount}} total
+            {{#unless (eq booking.downPaymentPercent 100)}} · Balance at check-in: <strong>₱{{balanceDue}}</strong>{{/unless}}
+          </p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-xs space-y-1">
+          <p class="text-teal-200"><i class="fa-regular fa-calendar mr-1.5"></i>{{booking.checkIn}} → {{booking.checkOut}}</p>
+          {{#if booking.paymentDeadline}}
+          <p class="text-amber-300 font-semibold"><i class="fa-solid fa-hourglass-half mr-1.5"></i>Pay within {{setting.paymentTimeoutHours}} hours to hold room</p>
+          {{/if}}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Left: Resort QR Codes & Account Info -->
+      <div class="card p-6 space-y-5">
+        <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
+          <i class="fa-solid fa-qrcode text-teal-600"></i> Step 1: Send Exact Amount
+        </h2>
+
+        {{#if (or setting.gcashQrImage setting.gcashNumber)}}
+        <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center">G</span>
+              <span class="font-bold text-gray-800 text-sm">GCash</span>
+            </div>
+            {{#if setting.gcashNumber}}
+            <button type="button" onclick="copyText('{{setting.gcashNumber}}', this)" class="text-xs font-semibold text-blue-600 hover:underline">
+              <i class="fa-regular fa-copy mr-1"></i>Copy Number
+            </button>
+            {{/if}}
+          </div>
+          {{#if setting.gcashQrImage}}
+          <div class="flex justify-center mb-3">
+            <img src="{{setting.gcashQrImage}}" alt="GCash QR Code" class="w-48 h-48 object-contain rounded-xl border bg-white p-2 shadow-sm">
+          </div>
+          {{/if}}
+          <div class="text-xs text-gray-700 space-y-1 text-center">
+            {{#if setting.gcashName}}<p>Account Name: <strong>{{setting.gcashName}}</strong></p>{{/if}}
+            {{#if setting.gcashNumber}}<p>Mobile Number: <strong class="font-mono text-sm">{{setting.gcashNumber}}</strong></p>{{/if}}
+          </div>
+        </div>
+        {{/if}}
+
+        {{#if (or setting.mayaQrImage setting.mayaNumber)}}
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">M</span>
+              <span class="font-bold text-gray-800 text-sm">Maya / QR Ph</span>
+            </div>
+            {{#if setting.mayaNumber}}
+            <button type="button" onclick="copyText('{{setting.mayaNumber}}', this)" class="text-xs font-semibold text-emerald-600 hover:underline">
+              <i class="fa-regular fa-copy mr-1"></i>Copy Number
+            </button>
+            {{/if}}
+          </div>
+          {{#if setting.mayaQrImage}}
+          <div class="flex justify-center mb-3">
+            <img src="{{setting.mayaQrImage}}" alt="Maya QR Code" class="w-48 h-48 object-contain rounded-xl border bg-white p-2 shadow-sm">
+          </div>
+          {{/if}}
+          <div class="text-xs text-gray-700 space-y-1 text-center">
+            {{#if setting.mayaName}}<p>Account Name: <strong>{{setting.mayaName}}</strong></p>{{/if}}
+            {{#if setting.mayaNumber}}<p>Mobile Number: <strong class="font-mono text-sm">{{setting.mayaNumber}}</strong></p>{{/if}}
+          </div>
+        </div>
+        {{/if}}
+
+        {{#unless hasAnyAccount}}
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+          The resort has not configured QR/account details yet. Please contact the front desk before sending payment.
+        </div>
+        {{/unless}}
+      </div>
+
+      <!-- Right: Submit Proof of Payment Form -->
+      <div class="card p-6">
+        <h2 class="text-base font-bold text-gray-800 flex items-center gap-2 mb-4">
+          <i class="fa-solid fa-receipt text-teal-600"></i> Step 2: Submit Proof of Payment
+        </h2>
+
+        <form action="/bookings/{{booking.id}}/proof" method="POST" enctype="multipart/form-data" class="space-y-4">
+          <div>
+            <label class="label text-xs">Payment Method Used <span class="text-red-500">*</span></label>
+            <select name="paymentMethod" required class="input">
+              <option value="">Select payment method…</option>
+              <option value="GCash" {{#if (eq booking.paymentMethod "GCash")}}selected{{/if}}>GCash</option>
+              <option value="Maya" {{#if (eq booking.paymentMethod "Maya")}}selected{{/if}}>Maya</option>
+              <option value="Bank Transfer" {{#if (eq booking.paymentMethod "Bank Transfer")}}selected{{/if}}>Bank Transfer (InstaPay / QR Ph)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="label text-xs">Reference Number <span class="text-red-500">*</span></label>
+            <input type="text" name="paymentReference" value="{{booking.paymentReference}}" required
+                   placeholder="Enter the exact reference no. from your receipt"
+                   class="input font-mono">
+            <p class="text-[11px] text-gray-400 mt-1">Our staff will match this reference number against the resort's account history.</p>
+          </div>
+
+          <div>
+            <label class="label text-xs">Receipt Screenshot <span class="text-red-500">*</span></label>
+            <input type="file" name="paymentReceipt" id="receiptInput" accept="image/*" required
+                   class="block w-full text-xs text-gray-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+            <div id="receiptPreviewWrap" class="hidden mt-3">
+              <img id="receiptPreview" src="" alt="Receipt Preview" class="max-h-56 rounded-xl border border-gray-200 object-contain mx-auto">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold w-full btn-lg mt-2">
+            <i class="fa-solid fa-paper-plane mr-1"></i> Submit Proof of Payment
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1800);
+      });
+    }
+
+    const receiptInput = document.getElementById('receiptInput');
+    const previewWrap = document.getElementById('receiptPreviewWrap');
+    const previewImg = document.getElementById('receiptPreview');
+    if (receiptInput) {
+      receiptInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) { previewWrap.classList.add('hidden'); return; }
+        previewImg.src = URL.createObjectURL(file);
+        previewWrap.classList.remove('hidden');
+      });
+    }
+  </script>
+
+  {{> footer }}
+</body>
+</html>

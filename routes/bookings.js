@@ -3,6 +3,7 @@
 */
 import express from "express";
 import { isAuthenticated } from "../middleware/auth.js";
+import { receiptUpload } from "../middleware/upload.js";
 import { Booking, Guest, Room, RoomType } from "../models/index.js";
 import { Op } from "sequelize";
 import {
@@ -15,7 +16,10 @@ import {
   customerReservations,
   reservationHistory,
   deleteBooking,
-  handleMayaWebhook
+  handleMayaWebhook,
+  manualPaymentPage,
+  submitPaymentProof,
+  verifyBookingPayment
 } from "../controllers/bookingController.js";
 
 const router = express.Router();
@@ -113,6 +117,9 @@ router.get("/:bookingId/feedback", isAuthenticated, async (req, res) => {
 
 router.get("/book", isAuthenticated, bookingForm);
 router.get("/availability", isAuthenticated, checkAvailability);
+router.get("/:id/pay", isAuthenticated, manualPaymentPage);
+router.post("/:id/proof", isAuthenticated, receiptUpload.single("paymentReceipt"), submitPaymentProof);
+router.post("/:id/verify-payment", isAuthenticated, verifyBookingPayment);
 router.get("/:id", isAuthenticated, showBooking);
 router.get("/", isAuthenticated, listBookings);
 router.post("/", isAuthenticated, createBooking);

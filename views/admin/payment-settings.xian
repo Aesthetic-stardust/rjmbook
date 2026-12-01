@@ -107,7 +107,7 @@
         </div>
 
         <!-- Policy selector card -->
-        <form method="POST" action="/admin/payment-settings" id="payment-settings-form">
+        <form method="POST" action="/admin/payment-settings" enctype="multipart/form-data" id="payment-settings-form">
           <div class="card p-7 animate-fade-in-up">
             <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-2">
               <i class="fa-solid fa-sliders text-teal-500"></i> Down Payment Requirement
@@ -215,14 +215,97 @@
               <i class="fa-solid fa-circle-info flex-shrink-0"></i>
               <span id="policy-summary-text">
                 {{#if (eq setting.downPaymentPercent 0)}}Currently: guests book for free — no payment collected online.
-                {{else if (eq setting.downPaymentPercent 5)}}Currently: guests pay 5% via Maya to confirm. Balance collected at check-in.
-                {{else if (eq setting.downPaymentPercent 50)}}Currently: guests pay 50% via Maya to confirm. Balance collected at check-in.
-                {{else}}Currently: guests pay the full amount via Maya. No balance at check-in.{{/if}}
+                {{else if (eq setting.downPaymentPercent 5)}}Currently: guests pay 5% via GCash / Maya QR to confirm. Balance collected at check-in.
+                {{else if (eq setting.downPaymentPercent 50)}}Currently: guests pay 50% via GCash / Maya QR to confirm. Balance collected at check-in.
+                {{else}}Currently: guests pay the full amount via GCash / Maya QR. No balance at check-in.{{/if}}
               </span>
+            </div>
+          </div>
+
+          <!-- Manual GCash / Maya QR Setup -->
+          <div class="card p-7 mt-6 animate-fade-in-up">
+            <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-qrcode text-teal-500"></i> Manual GCash &amp; Maya QR Payment Setup
+            </h3>
+            <p class="text-xs text-gray-400 mb-6">Shown to guests when submitting proof of payment. Zero gateway fees.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- GCash -->
+              <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-5 space-y-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center">G</span>
+                  <h4 class="font-bold text-gray-800">GCash Account</h4>
+                </div>
+                <div>
+                  <label class="label text-xs">Account Name</label>
+                  <input type="text" name="gcashName" value="{{setting.gcashName}}" placeholder="e.g. Juan Dela Cruz" class="input">
+                </div>
+                <div>
+                  <label class="label text-xs">GCash Mobile Number</label>
+                  <input type="text" name="gcashNumber" value="{{setting.gcashNumber}}" placeholder="e.g. 0917 123 4567" class="input">
+                </div>
+                <div>
+                  <label class="label text-xs">GCash QR Code Image</label>
+                  {{#if setting.gcashQrImage}}
+                  <div class="mb-2 flex items-center gap-3">
+                    <img src="{{setting.gcashQrImage}}" alt="GCash QR" class="w-24 h-24 object-contain rounded-xl border bg-white p-1">
+                    <label class="text-xs text-red-600 flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" name="removeGcashQr" value="1"> Remove QR
+                    </label>
+                  </div>
+                  {{/if}}
+                  <input type="file" name="gcashQrImage" accept="image/*" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200">
+                </div>
+              </div>
+
+              <!-- Maya -->
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">M</span>
+                  <h4 class="font-bold text-gray-800">Maya Account</h4>
+                </div>
+                <div>
+                  <label class="label text-xs">Account Name</label>
+                  <input type="text" name="mayaName" value="{{setting.mayaName}}" placeholder="e.g. Juan Dela Cruz" class="input">
+                </div>
+                <div>
+                  <label class="label text-xs">Maya Mobile Number</label>
+                  <input type="text" name="mayaNumber" value="{{setting.mayaNumber}}" placeholder="e.g. 0918 123 4567" class="input">
+                </div>
+                <div>
+                  <label class="label text-xs">Maya QR Code Image</label>
+                  {{#if setting.mayaQrImage}}
+                  <div class="mb-2 flex items-center gap-3">
+                    <img src="{{setting.mayaQrImage}}" alt="Maya QR" class="w-24 h-24 object-contain rounded-xl border bg-white p-1">
+                    <label class="text-xs text-red-600 flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" name="removeMayaQr" value="1"> Remove QR
+                    </label>
+                  </div>
+                  {{/if}}
+                  <input type="file" name="mayaQrImage" accept="image/*" class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200">
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Time Limit -->
+            <div class="mt-6 pt-5 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-hourglass-half text-amber-500"></i> Unpaid Booking Time Limit
+                </p>
+                <p class="text-xs text-gray-500 mt-0.5">Auto-cancel pending bookings if no proof of payment is submitted within this window.</p>
+              </div>
+              <select name="paymentTimeoutHours" class="input sm:w-44">
+                <option value="2"  {{#if (eq setting.paymentTimeoutHours 2)}}selected{{/if}}>2 hours</option>
+                <option value="4"  {{#if (eq setting.paymentTimeoutHours 4)}}selected{{/if}}>4 hours</option>
+                <option value="6"  {{#if (eq setting.paymentTimeoutHours 6)}}selected{{/if}}>6 hours (Default)</option>
+                <option value="12" {{#if (eq setting.paymentTimeoutHours 12)}}selected{{/if}}>12 hours</option>
+                <option value="24" {{#if (eq setting.paymentTimeoutHours 24)}}selected{{/if}}>24 hours</option>
+              </select>
             </div>
 
             <button type="submit" class="btn btn-primary w-full btn-lg mt-6">
-              <i class="fa-solid fa-floppy-disk"></i> Save Payment Policy
+              <i class="fa-solid fa-floppy-disk"></i> Save Payment Policy &amp; QR Setup
             </button>
           </div>
         </form>
@@ -296,9 +379,9 @@
 
   const summaries = {
     '0':   'Guests book for free — no payment collected online. Full amount due at check-in.',
-    '5':   'Guests pay 5% via Maya to confirm. Remaining 95% is collected at check-in.',
-    '50':  'Guests pay 50% via Maya to confirm. Remaining 50% is collected at check-in.',
-    '100': 'Guests pay the full amount via Maya. No balance is due at check-in.'
+    '5':   'Guests pay 5% via GCash / Maya QR to confirm. Remaining 95% is collected at check-in.',
+    '50':  'Guests pay 50% via GCash / Maya QR to confirm. Remaining 50% is collected at check-in.',
+    '100': 'Guests pay the full amount via GCash / Maya QR. No balance is due at check-in.'
   };
 
   const summaryEl = document.getElementById('policy-summary');
