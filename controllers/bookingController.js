@@ -124,8 +124,8 @@ export async function checkAvailability(req, res) {
       unavailableLanyoRoomTypeIds = lanyoRoomTypes;
     }
 
-    // Add linked room type IDs to the unavailable list
-    const unavailableRoomTypeIds = [...bookedRoomTypes, ...linkedRoomTypeIds, ...unavailableLanyoRoomTypeIds];
+    // Block only linked/mutually-exclusive room types (do NOT block other unbooked units of the same room type)
+    const unavailableRoomTypeIds = [...linkedRoomTypeIds, ...unavailableLanyoRoomTypeIds];
 
     const where = { isAvailable: true };
     if (roomTypeId) where.roomTypeId = roomTypeId;
