@@ -10,6 +10,6 @@ export const PaymentSetting = sequelize.define("PaymentSetting", {
     type: DataTypes.INTEGER,
     allowNull: false,
     defaultValue: 100,
-    comment: "Percentage of total amount charged to online guests at booking: 0, 50, or 100"
+    comment: "Percentage of total amount charged to online guests at booking: 0, 5, 50, or 100"
   }
 });

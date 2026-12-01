@@ -25,6 +25,6 @@ export const Booking = sequelize.define("Booking", {
   },
   transactionId: { type: DataTypes.STRING, allowNull: true },
   paymentUrl: { type: DataTypes.STRING, allowNull: true },
-  downPaymentPercent: { type: DataTypes.INTEGER, allowNull: true, defaultValue: null, comment: "Percentage of total charged at booking: 0, 50, or 100" },
+  downPaymentPercent: { type: DataTypes.INTEGER, allowNull: true, defaultValue: null, comment: "Percentage of total charged at booking: 0, 5, 50, or 100" },
   downPaymentAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: true, defaultValue: null, comment: "Actual amount due at booking based on downPaymentPercent" }
 });

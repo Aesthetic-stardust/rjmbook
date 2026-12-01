@@ -363,8 +363,8 @@ export async function getPaymentSettings(req, res) {
 export async function updatePaymentSettings(req, res) {
   try {
     const pct = parseInt(req.body.downPaymentPercent, 10);
-    if (![0, 50, 100].includes(pct)) {
-      return res.status(400).send("Invalid percentage. Must be 0, 50, or 100.");
+    if (![0, 5, 50, 100].includes(pct)) {
+      return res.status(400).send("Invalid percentage. Must be 0, 5, 50, or 100.");
     }
     await PaymentSetting.update(
       { downPaymentPercent: pct },

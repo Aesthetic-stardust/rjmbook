@@ -381,7 +381,7 @@ export async function createBooking(req, res) {
 
         const itemLabel = downPct === 100
           ? `${room.RoomType?.name} — Full Payment`
-          : `${room.RoomType?.name} — 50% Down Payment`;
+          : `${room.RoomType?.name} — ${downPct}% Down Payment`;
 
         const mayaPayload = {
           totalAmount: {
