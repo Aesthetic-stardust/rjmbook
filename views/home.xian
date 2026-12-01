@@ -218,21 +218,11 @@
             <!-- Photo carousel -->
             <div class="relative w-full h-68 md:h-[26rem] overflow-hidden rounded-2xl shadow-xl mb-10 reveal-scale">
               <div class="carousel-container relative w-full h-full">
-                <div class="carousel-slide absolute inset-0 opacity-100 transition-opacity duration-1000" style="z-index:1;">
-                  <img src="/rjmresort/photo_2026-10-06_03-16-27.jpg" alt="RJM Beach Resort" class="w-full h-full object-cover">
+                {{#each resortImages}}
+                <div class="carousel-slide absolute inset-0 {{#if this.isFirst}}opacity-100{{else}}opacity-0{{/if}} transition-opacity duration-1000" {{#if this.isFirst}}style="z-index:1;"{{/if}}>
+                  <img src="{{this.src}}" alt="RJM Beach Resort" class="w-full h-full object-cover" loading="{{#if this.isFirst}}eager{{else}}lazy{{/if}}">
                 </div>
-                <div class="carousel-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                  <img src="/rjmresort/photo_2026-10-06_03-16-30.jpg" alt="RJM Beach Resort" class="w-full h-full object-cover">
-                </div>
-                <div class="carousel-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                  <img src="/rjmresort/photo_2026-10-06_03-16-31.jpg" alt="RJM Beach Resort" class="w-full h-full object-cover">
-                </div>
-                <div class="carousel-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                  <img src="/rjmresort/photo_2026-10-06_03-16-36.jpg" alt="RJM Beach Resort" class="w-full h-full object-cover">
-                </div>
-                <div class="carousel-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                  <img src="/rjmresort/photo_2026-10-06_03-18-32.jpg" alt="RJM Beach Resort" class="w-full h-full object-cover">
-                </div>
+                {{/each}}
 
                 <!-- Gradient overlay -->
                 <div class="absolute inset-0 pointer-events-none"
@@ -261,12 +251,10 @@
                 </button>
 
                 <!-- Dots -->
-                <div class="absolute bottom-5 right-6 z-10 flex gap-1.5">
-                  <button class="carousel-indicator h-1.5 rounded-full bg-white transition-all duration-300" style="width:1.5rem;" data-slide="0"></button>
-                  <button class="carousel-indicator h-1.5 rounded-full bg-white/40 transition-all duration-300" style="width:.5rem;" data-slide="1"></button>
-                  <button class="carousel-indicator h-1.5 rounded-full bg-white/40 transition-all duration-300" style="width:.5rem;" data-slide="2"></button>
-                  <button class="carousel-indicator h-1.5 rounded-full bg-white/40 transition-all duration-300" style="width:.5rem;" data-slide="3"></button>
-                  <button class="carousel-indicator h-1.5 rounded-full bg-white/40 transition-all duration-300" style="width:.5rem;" data-slide="4"></button>
+                <div class="absolute bottom-5 right-6 z-10 flex flex-wrap justify-end gap-1 max-w-[60%]">
+                  {{#each resortImages}}
+                  <button class="carousel-indicator h-1.5 rounded-full {{#if this.isFirst}}bg-white{{else}}bg-white/40{{/if}} transition-all duration-300" style="width:{{#if this.isFirst}}1.5rem{{else}}.5rem{{/if}};" data-slide="{{this.index}}"></button>
+                  {{/each}}
                 </div>
               </div>
             </div>

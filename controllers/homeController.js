@@ -23,7 +23,26 @@
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
     */
+import fs from "fs";
+import path from "path";
 import { Feedback, Guest } from "../models/index.js";
+
+function getResortImages() {
+  try {
+    const dir = path.join(process.cwd(), "imgs", "rjmresort");
+    const files = fs.readdirSync(dir)
+      .filter((f) => /\.(jpe?g|png|webp|gif)$/i.test(f))
+      .sort();
+    return files.map((file, index) => ({
+      src: `/rjmresort/${encodeURIComponent(file)}`,
+      index,
+      isFirst: index === 0
+    }));
+  } catch (err) {
+    console.error("Error reading resort images:", err.message);
+    return [];
+  }
+}
 
 // Avatar gradient palettes cycled per guest
 const AVATAR_GRADIENTS = [
@@ -103,7 +122,7 @@ export const homePage = async (req, res) => {
       let testimonialData = { testimonials: [], avgRating: null, overallStars: null, totalReviews: 0 };
       try { testimonialData = await fetchTestimonials(); } catch (_) {}
 
-      res.render("home", { title: "RJM Beach Resort | RJMBook", ...testimonialData });
+      res.render("home", { title: "RJM Beach Resort | RJMBook", ...testimonialData, resortImages: getResortImages() });
     });
     return;
   }
@@ -118,5 +137,6 @@ export const homePage = async (req, res) => {
   res.render("home", {
     title: "RJM Beach Resort | RJMBook",
     ...testimonialData,
+    resortImages: getResortImages(),
   });
 };
