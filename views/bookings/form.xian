@@ -360,11 +360,11 @@
               <i class="fa-solid fa-wallet text-amber-600"></i>
               <span>Due Now via Maya ({{downPaymentPercent}}%): <strong id="downpayment-display">₱0.00</strong></span>
             </div>
-            {{#if (lt downPaymentPercent 100)}}
+            {{#unless (eq downPaymentPercent 100)}}
             <div class="text-gray-600">
               <span>Balance at Check-in: <strong id="balance-display">₱0.00</strong></span>
             </div>
-            {{/if}}
+            {{/unless}}
           </div>
           {{/if}}
         </div>
