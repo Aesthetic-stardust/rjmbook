@@ -4,7 +4,7 @@
 
   <!-- Deep layered overlay for readability -->
   <div class="fixed inset-0 pointer-events-none" style="z-index:1;
-    background: linear-gradient(160deg, rgba(7,89,79,.68) 0%, rgba(13,148,136,.38) 45%, rgba(8,145,178,.25) 100%);">
+    background: linear-gradient(180deg, rgba(8,38,36,.74) 0%, rgba(10,68,64,.58) 50%, rgba(7,30,36,.72) 100%);">
   </div>
 
   <div class="relative flex flex-col flex-1" style="z-index:2;">
@@ -26,32 +26,33 @@
         <div class="max-w-4xl mx-auto animate-hero">
 
           <!-- Live status badge -->
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8 trust-pill">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8 trust-pill"
+               style="background: rgba(15,23,42,.52); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(12px);">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-slow trust-pill-dot"></span>
-            <span class="text-white/90 text-sm font-medium">Now accepting online reservations</span>
+            <span class="text-white text-sm font-medium">Now accepting online reservations</span>
           </div>
 
           <!-- Headline -->
-          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05] drop-shadow-lg"
-              style="letter-spacing: -.025em;">
+          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05]"
+              style="letter-spacing: -.025em; text-shadow: 0 4px 24px rgba(0,0,0,.55);">
             RJM<br>
-            <span style="background: linear-gradient(135deg,#5eead4 0%,#67e8f9 45%,#a5f3fc 100%);
+            <span style="background: linear-gradient(135deg,#99f6e4 0%,#67e8f9 50%,#ecfeff 100%);
                          -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-                         filter: drop-shadow(0 0 18px rgba(94,234,212,.85)) drop-shadow(0 0 40px rgba(103,232,249,.5));">
+                         filter: drop-shadow(0 4px 18px rgba(0,0,0,.6)) drop-shadow(0 0 24px rgba(94,234,212,.45));">
               Beach Resort
             </span>
           </h1>
 
           <!-- Location chip -->
           <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-4"
-               style="background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px);">
+               style="background: rgba(15,23,42,.54); border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(10px);">
             <i class="fa-solid fa-location-dot text-teal-300 text-sm"></i>
-            <span class="text-white/90 text-sm font-medium">Tambong, Barangay Proper Bansud · Bansud, Philippines</span>
+            <span class="text-white text-sm font-medium">Tambong, Barangay Proper Bansud · Bansud, Philippines</span>
           </div>
 
           <!-- Tagline -->
-          <p class="text-base md:text-lg mb-10 max-w-2xl mx-auto leading-relaxed"
-             style="color: rgba(255,255,255,.95); text-shadow: 0 1px 12px rgba(0,0,0,.6), 0 2px 24px rgba(0,0,0,.4);">
+          <p class="text-base md:text-lg mb-10 max-w-2xl mx-auto leading-relaxed font-medium"
+             style="color: rgba(255,255,255,.97); text-shadow: 0 2px 14px rgba(0,0,0,.75), 0 1px 4px rgba(0,0,0,.6);">
             Your premier destination for relaxation and adventure on the beautiful shores of Oriental Mindoro.
             World-class amenities, spacious cottages, and exceptional service await.
           </p>
@@ -65,29 +66,30 @@
               <i class="fa-solid fa-calendar-check"></i> Book Your Stay
             </a>
             <a href="#features"
-               class="btn btn-lg btn-pill btn-outline-white inline-flex items-center gap-2.5">
+               class="btn btn-lg btn-pill btn-outline-white inline-flex items-center gap-2.5"
+               style="background: rgba(15,23,42,.48); border: 1.5px solid rgba(255,255,255,.65); backdrop-filter: blur(10px);">
               <i class="fa-solid fa-compass"></i> Explore Resort
             </a>
           </div>
 
           <!-- Stats strip -->
           <div class="inline-flex flex-wrap justify-center gap-px rounded-2xl overflow-hidden"
-               style="background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(12px);">
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.1);">
+               style="background: rgba(15,23,42,.56); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgba(0,0,0,.28);">
+            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.12);">
               <p class="stat-number text-white">6<span class="text-teal-300">+</span></p>
-              <p class="stat-label text-white/45">Cottage Types</p>
+              <p class="stat-label text-teal-100/90">Cottage Types</p>
             </div>
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.1);">
+            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.12);">
               <p class="stat-number text-white">50</p>
-              <p class="stat-label text-white/45">Max Capacity</p>
+              <p class="stat-label text-teal-100/90">Max Capacity</p>
             </div>
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.1);">
+            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(255,255,255,.12);">
               <p class="stat-number text-white">24<span class="text-teal-300">/7</span></p>
-              <p class="stat-label text-white/45">Operations</p>
+              <p class="stat-label text-teal-100/90">Operations</p>
             </div>
             <div class="px-7 py-4 text-center">
               <p class="stat-number text-white" style="font-size:1.75rem;">Fast</p>
-              <p class="stat-label text-white/45">Easy Booking</p>
+              <p class="stat-label text-teal-100/90">Easy Booking</p>
             </div>
           </div>
 
@@ -96,7 +98,7 @@
 
       <!-- Scroll hint -->
       <div class="flex justify-center pb-10 -mt-4">
-        <a href="#features" class="flex flex-col items-center gap-1.5 text-white/38 hover:text-white/65 transition-colors text-xs font-semibold uppercase tracking-widest">
+        <a href="#features" class="flex flex-col items-center gap-1.5 text-white/90 hover:text-white transition-colors text-xs font-semibold uppercase tracking-widest" style="text-shadow: 0 2px 10px rgba(0,0,0,.7);">
           <span>Scroll to explore</span>
           <i class="fa-solid fa-chevron-down text-sm animate-float"></i>
         </a>
@@ -110,13 +112,13 @@
         <div class="max-w-6xl mx-auto">
 
           <div class="text-center mb-12 reveal">
-            <p class="eyebrow text-teal-300 mb-3">
+            <p class="eyebrow text-teal-300 mb-3" style="text-shadow: 0 1px 8px rgba(0,0,0,.5);">
               <i class="fa-solid fa-star-of-life text-[9px]"></i> Why Choose Us
             </p>
-            <h2 class="text-3xl md:text-4xl font-bold font-display text-white drop-shadow" style="letter-spacing:-.02em;">
+            <h2 class="text-3xl md:text-4xl font-bold font-display text-white drop-shadow" style="letter-spacing:-.02em; text-shadow: 0 3px 16px rgba(0,0,0,.55);">
               Resort Highlights
             </h2>
-            <p class="text-white/55 mt-3 text-base max-w-xl mx-auto leading-relaxed">
+            <p class="text-white/90 mt-3 text-base max-w-xl mx-auto leading-relaxed" style="text-shadow: 0 2px 10px rgba(0,0,0,.6);">
               Everything you need for an unforgettable getaway, all in one place.
             </p>
           </div>
