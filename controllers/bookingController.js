@@ -551,8 +551,15 @@ export async function updateBooking(req, res) {
       message: statusMessages[status]
     });
 
-    // Send email if cancelled
-    if (status === 'cancelled' && booking.Guest && booking.Guest.email) {
+    // Send email if confirmed or cancelled
+    if (status === 'confirmed' && booking.Guest && booking.Guest.email) {
+      await emailService.sendPaymentSuccess(
+        booking.Guest.email,
+        booking.Guest.firstName,
+        booking,
+        booking.Room?.RoomType?.name
+      );
+    } else if (status === 'cancelled' && booking.Guest && booking.Guest.email) {
       await emailService.sendBookingCancelled(
         booking.Guest.email,
         booking.Guest.firstName,
