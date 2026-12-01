@@ -17,12 +17,26 @@ export async function bookingForm(req, res) {
   try {
     // Fetch ALL room types (both rooms and cottages) including unavailable ones
     // Guests should see all options, with availability checked on date selection
-    const allRoomTypes = await RoomType.findAll({
+    const allRoomTypesRaw = await RoomType.findAll({
       where: {
         category: { [Op.in]: ['room', 'cottage'] }
       },
-      order: [['category', 'ASC'], ['name', 'ASC']],
-      raw: true
+      include: [{
+        model: Room,
+        attributes: ['id', 'isAvailable'],
+        required: false
+      }],
+      order: [['category', 'ASC'], ['name', 'ASC']]
+    });
+
+    const allRoomTypes = allRoomTypesRaw.map(rt => {
+      const plain = rt.toJSON();
+      const roomsList = plain.Rooms || [];
+      const hasAvailableRoom = roomsList.length === 0 ? Boolean(plain.isAvailable) : roomsList.some(r => r.isAvailable);
+      return {
+        ...plain,
+        isAvailable: Boolean(plain.isAvailable) && hasAvailableRoom
+      };
     });
 
     // Separate rooms and cottages for easier template rendering

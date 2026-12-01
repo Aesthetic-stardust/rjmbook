@@ -461,6 +461,29 @@
       cottageSearchTimer = setTimeout(fetchCottageAvailability, 400);
     }
 
+    function updateSelectAvailability(selectId, availableTypeIds) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      Array.from(select.options).forEach(opt => {
+        if (!opt.value) return;
+        const available = availableTypeIds.has(String(opt.value));
+        opt.disabled = !available;
+        if (!opt.dataset.originalText) {
+          opt.dataset.originalText = opt.text.replace(/ \(Unavailable\)$/, '');
+        }
+        if (!available) {
+          opt.text = opt.dataset.originalText + ' (Unavailable)';
+          opt.style.color = '#9ca3af';
+        } else {
+          opt.text = opt.dataset.originalText;
+          opt.style.color = '';
+        }
+      });
+      if (select.value && select.options[select.selectedIndex]?.disabled) {
+        select.value = '';
+      }
+    }
+
     // ── Update room type combo based on availability for chosen dates ───
     async function refreshRoomTypeCombo(checkIn, checkOut) {
       if (!checkIn || !checkOut) return;
@@ -469,31 +492,8 @@
         const data = await res.json();
         if (data.error || !data.available) return;
 
-        // Build a set of available roomTypeIds
         const availableTypeIds = new Set(data.available.map(r => String(r.RoomType?.id || r.roomTypeId || '')));
-
-        const select = document.getElementById('roomTypeId');
-        Array.from(select.options).forEach(opt => {
-          if (!opt.value) return; // keep "Any type"
-          const available = availableTypeIds.has(String(opt.value));
-          opt.disabled = !available;
-          // Show/hide visually — browsers don't support hiding <option> on all platforms,
-          // so we use a style trick plus text suffix
-          if (!available) {
-            if (!opt.dataset.originalText) opt.dataset.originalText = opt.text.replace(/ \(Unavailable\)$/, '');
-            opt.text = (opt.dataset.originalText || opt.text.replace(/ \(Unavailable\)$/, '')) + ' (Unavailable)';
-            opt.style.color = '#9ca3af';
-          } else {
-            opt.text = opt.dataset.originalText || opt.text.replace(/ \(Unavailable\)$/, '');
-            opt.style.color = '';
-          }
-        });
-
-        // If currently selected type is now unavailable, reset to "Any type"
-        const sel = select;
-        if (sel.value && sel.options[sel.selectedIndex]?.disabled) {
-          sel.value = '';
-        }
+        updateSelectAvailability('roomTypeId', availableTypeIds);
       } catch (_) { /* silently ignore */ }
     }
 
@@ -509,24 +509,7 @@
             .filter(r => r.RoomType?.category === 'cottage')
             .map(r => String(r.RoomType?.id || r.roomTypeId || ''))
         );
-
-        const select = document.getElementById('cottageTypeId');
-        Array.from(select.options).forEach(opt => {
-          if (!opt.value) return;
-          const available = availableTypeIds.has(String(opt.value));
-          opt.disabled = !available;
-          if (!available) {
-            if (!opt.dataset.originalText) opt.dataset.originalText = opt.text.replace(/ \(Unavailable\)$/, '');
-            opt.text = (opt.dataset.originalText || opt.text.replace(/ \(Unavailable\)$/, '')) + ' (Unavailable)';
-            opt.style.color = '#9ca3af';
-          } else {
-            opt.text = opt.dataset.originalText || opt.text.replace(/ \(Unavailable\)$/, '');
-            opt.style.color = '';
-          }
-        });
-
-        const sel = select;
-        if (sel.value && sel.options[sel.selectedIndex]?.disabled) sel.value = '';
+        updateSelectAvailability('cottageTypeId', availableTypeIds);
       } catch (_) { /* silently ignore */ }
     }
 
@@ -556,6 +539,10 @@
         if (data.error) {
           availabilityList.innerHTML = `<div class="alert alert-error"><i class="fa-solid fa-circle-xmark flex-shrink-0"></i>${data.error}</div>`;
           return;
+        }
+        if (!roomTypeId) {
+          const availableTypeIds = new Set((data.available || []).map(r => String(r.RoomType?.id || r.roomTypeId || '')));
+          updateSelectAvailability('roomTypeId', availableTypeIds);
         }
         if (!data.available?.length) {
           availabilityList.innerHTML = `<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i>No rooms available for these dates.</div>`;
@@ -627,6 +614,10 @@
           return;
         }
         const cottages = (data.available || []).filter(r => r.RoomType?.category === 'cottage');
+        if (!cottageTypeId) {
+          const availableTypeIds = new Set(cottages.map(r => String(r.RoomType?.id || r.roomTypeId || '')));
+          updateSelectAvailability('cottageTypeId', availableTypeIds);
+        }
         if (!cottages.length) {
           availabilityList.innerHTML = `<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i>No cottages available for this date.</div>`;
           return;
@@ -806,6 +797,17 @@
       const el = document.getElementById(id);
       if (el) el.setAttribute('min', today);
     });
+
+    // ── Sync dropdowns if dates are pre-filled (e.g., browser restore) ──
+    const initRoomIn  = document.getElementById('roomCheckIn')?.value;
+    const initRoomOut = document.getElementById('roomCheckOut')?.value;
+    if (initRoomIn && initRoomOut) {
+      refreshRoomTypeCombo(initRoomIn, initRoomOut).then(() => fetchRoomAvailability());
+    }
+    const initCotIn = document.getElementById('cottageCheckIn')?.value;
+    if (initCotIn) {
+      refreshCottageTypeCombo(initCotIn).then(() => fetchCottageAvailability());
+    }
   </script>
 
   {{> footer }}
