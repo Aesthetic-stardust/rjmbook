@@ -36,13 +36,19 @@ export async function bookingForm(req, res) {
     const firstName = nameParts[0] || "";
     const lastName = nameParts.slice(1).join(' ') || "";
 
+    const [setting] = await PaymentSetting.findOrCreate({
+      where: { id: 1 },
+      defaults: { downPaymentPercent: 0 }
+    });
+
     res.render("bookings/form", {
       title: "Book Your Stay | RJM Beach Resort",
       rooms,
       cottages,
       firstName,
       lastName,
-      email: userEmail
+      email: userEmail,
+      downPaymentPercent: setting.downPaymentPercent || 0
     });
   } catch (err) {
     console.error(err);
