@@ -165,7 +165,7 @@
     </div>
   </main>
 
-  {{> footer }}
+  {{> pageEnd }}
 
   <script>
   document.addEventListener('DOMContentLoaded', function () {

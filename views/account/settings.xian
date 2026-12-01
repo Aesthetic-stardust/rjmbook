@@ -165,7 +165,7 @@
   <div class="max-w-2xl mx-auto w-full px-4 py-10">
     {{> account-form}}
   </div>
-  {{> footer }}
+  {{> pageEnd }}
 </div>
 {{/if}}
 

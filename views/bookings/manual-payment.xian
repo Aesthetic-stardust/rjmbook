@@ -168,6 +168,6 @@
     }
   </script>
 
-  {{> footer }}
+  {{> pageEnd }}
 </body>
 </html>

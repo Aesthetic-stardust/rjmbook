@@ -188,7 +188,7 @@
     </div>
   </div>
 
-  {{> footer }}
+  {{> pageEnd }}
 
   <script>
   // ── Cottage Detail Modal ────────────────────────────────────────────

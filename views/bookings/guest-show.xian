@@ -427,5 +427,5 @@
     });
   </script>
 
-  {{> footer }}
+  {{> pageEnd }}
 </body>

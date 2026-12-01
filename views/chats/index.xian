@@ -158,7 +158,7 @@
     </div>
   </main>
 
-  {{> footer }}
+  {{> pageEnd }}
 
   <script>
     // Chat functionality with database integration

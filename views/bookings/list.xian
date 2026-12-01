@@ -151,5 +151,5 @@
     </main>
   </div>
 
-  {{> footer }}
+  {{> pageEnd }}
 </body>

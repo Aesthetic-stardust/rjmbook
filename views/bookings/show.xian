@@ -180,4 +180,4 @@
       </div>
     </main>
   </div>
-  {{> footer }}
+  {{> pageEnd }}
