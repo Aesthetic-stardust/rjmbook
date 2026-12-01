@@ -271,6 +271,11 @@
 
     const bookings = bookingsByDate[dateStr] || [];
     const isToday = dateStr === today;
+    const isPast  = dateStr < today;
+
+    if (isPast && bookings.length === 0) {
+      cell.classList.add('bg-gray-50');
+    }
 
     // Determine status color
     let statusColor = '#d1d5db'; // gray for available
@@ -303,7 +308,7 @@
     let cellContent = `
       <div class="flex items-start justify-between mb-1">
         <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-sm font-semibold
-          ${isToday ? 'bg-indigo-500 text-white' : 'text-gray-700'}">
+          ${isToday ? 'bg-indigo-500 text-white' : (isPast ? 'text-gray-400' : 'text-gray-700')}">
           ${day}
         </span>
         ${hasMultiple ? '<i class="fa-solid fa-layer-group text-gray-400 text-xs"></i>' : ''}
@@ -450,12 +455,32 @@
       panelNoBookings.classList.add('hidden');
       panelBookings.classList.remove('hidden');
     } else {
-      panelSummary.innerHTML = `
-        <div class="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg text-green-700">
-          <i class="fa-solid fa-check-circle"></i>
-          <span class="text-sm font-medium">Available for booking</span>
-        </div>
-      `;
+      const isPast = dateStr < today;
+      if (isPast) {
+        panelSummary.innerHTML = `
+          <div class="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-lg text-gray-600">
+            <i class="fa-solid fa-ban text-gray-400"></i>
+            <span class="text-sm font-medium">Unavailable (Past date)</span>
+          </div>
+        `;
+        panelNoBookings.innerHTML = `
+          <i class="fa-solid fa-calendar-xmark text-4xl text-gray-300 mb-3"></i>
+          <p class="text-gray-500 text-sm">No bookings for this date</p>
+          <p class="text-gray-400 text-xs mt-1">Past dates are unavailable for booking</p>
+        `;
+      } else {
+        panelSummary.innerHTML = `
+          <div class="flex items-center gap-2 px-3 py-2 bg-green-50 rounded-lg text-green-700">
+            <i class="fa-solid fa-check-circle"></i>
+            <span class="text-sm font-medium">Available for booking</span>
+          </div>
+        `;
+        panelNoBookings.innerHTML = `
+          <i class="fa-solid fa-calendar-check text-4xl text-gray-300 mb-3"></i>
+          <p class="text-gray-500 text-sm">No bookings for this date</p>
+          <p class="text-gray-400 text-xs mt-1">This day is available</p>
+        `;
+      }
       panelBookings.innerHTML = '';
       panelNoBookings.classList.remove('hidden');
     }
