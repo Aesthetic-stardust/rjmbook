@@ -33,12 +33,12 @@
           </div>
 
           <!-- Headline -->
-          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05]"
-              style="letter-spacing: -.025em; text-shadow: 0 3px 18px rgba(6,52,48,.48);">
+          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05] drop-shadow-lg"
+              style="letter-spacing: -.025em;">
             RJM<br>
-            <span style="background: linear-gradient(135deg,#ffffff 0%,#ccfbf1 50%,#99f6e4 100%);
+            <span style="background: linear-gradient(135deg,#5eead4 0%,#67e8f9 45%,#a5f3fc 100%);
                          -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-                         filter: drop-shadow(0 3px 14px rgba(6,52,48,.5));">
+                         filter: drop-shadow(0 0 18px rgba(94,234,212,.85)) drop-shadow(0 0 40px rgba(103,232,249,.5));">
               Beach Resort
             </span>
           </h1>
