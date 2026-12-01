@@ -102,4 +102,25 @@
   </script>
 
   <script src="/js/reservations.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var nav = document.querySelector('#admin-sidebar nav, #staff-sidebar nav');
+      if (!nav) return;
+      var saved = sessionStorage.getItem('sidebarScrollTop');
+      if (saved !== null) {
+        nav.scrollTop = parseInt(saved, 10) || 0;
+      } else {
+        var active = nav.querySelector('.sidebar-link.active');
+        if (active) active.scrollIntoView({ block: 'nearest' });
+      }
+      nav.addEventListener('scroll', function () {
+        sessionStorage.setItem('sidebarScrollTop', String(nav.scrollTop));
+      });
+      nav.querySelectorAll('a').forEach(function (a) {
+        a.addEventListener('click', function () {
+          sessionStorage.setItem('sidebarScrollTop', String(nav.scrollTop));
+        });
+      });
+    });
+  </script>
 </head>
