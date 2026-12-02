@@ -415,6 +415,16 @@ export async function showBooking(req, res) {
     });
     if (!booking) return res.status(404).send("Booking not found");
 
+    // Ownership check: guests can only view their own bookings
+    if (req.session.role !== 'admin' && req.session.role !== 'staff') {
+      if (!booking.Guest || booking.Guest.userId !== req.session.userId) {
+        return res.status(403).render("error", {
+          message: "Access Denied",
+          error: "You do not have permission to view this booking."
+        });
+      }
+    }
+
     // Render different views based on user role
     let view;
     if (req.session.role === 'admin') {
@@ -918,6 +928,16 @@ export async function manualPaymentPage(req, res) {
     });
     if (!booking) return res.status(404).send("Booking not found");
 
+    // Ownership check: guests can only view their own bookings
+    if (req.session.role !== 'admin' && req.session.role !== 'staff') {
+      if (!booking.Guest || booking.Guest.userId !== req.session.userId) {
+        return res.status(403).render("error", {
+          message: "Access Denied",
+          error: "You do not have permission to view this booking."
+        });
+      }
+    }
+
     const role = req.session.role;
     const userId = req.session.userId;
     if (role !== 'admin' && role !== 'staff') {
@@ -959,6 +979,16 @@ export async function submitPaymentProof(req, res) {
       include: [{ model: Guest }]
     });
     if (!booking) return res.status(404).send("Booking not found");
+
+    // Ownership check: guests can only view their own bookings
+    if (req.session.role !== 'admin' && req.session.role !== 'staff') {
+      if (!booking.Guest || booking.Guest.userId !== req.session.userId) {
+        return res.status(403).render("error", {
+          message: "Access Denied",
+          error: "You do not have permission to view this booking."
+        });
+      }
+    }
 
     const role = req.session.role;
     const userId = req.session.userId;

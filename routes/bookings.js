@@ -2,7 +2,7 @@
   RJMBook — ML-Powered Resort Booking | Naruwan Resort
 */
 import express from "express";
-import { isAuthenticated } from "../middleware/auth.js";
+import { isAuthenticated, isStaff } from "../middleware/auth.js";
 import { receiptUpload } from "../middleware/upload.js";
 import { Booking, Guest, Room, RoomType } from "../models/index.js";
 import { Op } from "sequelize";
@@ -121,7 +121,7 @@ router.get("/:id/pay", isAuthenticated, manualPaymentPage);
 router.post("/:id/proof", isAuthenticated, receiptUpload.single("paymentReceipt"), submitPaymentProof);
 router.post("/:id/verify-payment", isAuthenticated, verifyBookingPayment);
 router.get("/:id", isAuthenticated, showBooking);
-router.get("/", isAuthenticated, listBookings);
+router.get("/", isStaff, listBookings);
 router.post("/", isAuthenticated, createBooking);
 router.patch("/:id", isAuthenticated, updateBooking);
 router.delete("/:id", isAuthenticated, deleteBooking);

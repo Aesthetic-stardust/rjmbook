@@ -31,6 +31,7 @@ import session from "express-session";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import router from "./routes/index.js";
+import { isAdmin } from "./middleware/auth.js";
 import fs from 'fs';
 import hbs from "hbs";
 import { fileURLToPath } from "url";
@@ -105,7 +106,6 @@ app.use(generalLimiter);
 
 app.use(express.static(path.join(process.cwd(), "public")));
 app.use(express.static(path.join(process.cwd(), "imgs")));
-app.use("/reports", express.static(path.join(process.cwd(), "reports")));
 
 app.use(session({
   secret: process.env.SESSION_SECRET || "xianfire-secret-key-change-in-production",
@@ -119,6 +119,8 @@ app.use(session({
     maxAge: 8 * 60 * 60 * 1000                  // 8 hours
   }
 }));
+
+app.use("/reports", isAdmin, express.static(path.join(process.cwd(), "reports")));
 
 // ── Passport (Google OAuth) ──
 app.use(passport.initialize());

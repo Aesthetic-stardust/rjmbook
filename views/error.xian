@@ -1,0 +1,26 @@
+{{> head }}
+<body class="min-h-screen font-body flex flex-col" style="background: #f1f5f9;">
+  {{> nav }}
+
+  <main class="flex-1 flex items-center justify-center px-4 py-16">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border border-gray-100">
+      <div class="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center"
+           style="background: linear-gradient(135deg,#fee2e2,#fecaca);">
+        <i class="fa-solid fa-shield-halved text-red-600 text-2xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900 font-display mb-2">{{#if message}}{{message}}{{else}}Access Denied{{/if}}</h1>
+      <p class="text-sm text-gray-500 mb-6">{{#if error}}{{error}}{{else}}You do not have permission to view this page.{{/if}}</p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <a href="/" class="btn btn-primary">
+          <i class="fa-solid fa-house mr-1.5"></i> Back to Home
+        </a>
+        <a href="/login" class="btn btn-secondary">
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Sign In
+        </a>
+      </div>
+    </div>
+  </main>
+
+  {{> pageEnd }}
+</body>
+</html>
