@@ -89,147 +89,398 @@
       </div>
     </header>
       <!-- Page Content -->
-      <div class="flex-1 overflow-auto p-6" style="background:#f8fafc;">
-        <!-- Date Range Filter -->
-        <div class="card p-6 mb-8">
-          <h3 class="text-sm font-semibold text-gray-700 mb-4 uppercase tracking-wide">Report Filters</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label class="label">Start Date</label>
-              <input type="date" id="startDate" class="input w-full">
+      <div id="reports-scroll-area" class="flex-1 overflow-auto p-6" style="background:#f8fafc;">
+        <style>
+          @media print {
+            #admin-sidebar,
+            main > header,
+            .no-print {
+              display: none !important;
+            }
+            body, html, #reports-scroll-area, main, body > div {
+              height: auto !important;
+              overflow: visible !important;
+              background: #ffffff !important;
+              padding: 0 !important;
+              margin: 0 !important;
+              display: block !important;
+            }
+            #reportPreviewSection {
+              display: block !important;
+              margin: 0 !important;
+              box-shadow: none !important;
+              border: none !important;
+            }
+            #reportPreviewPaper {
+              box-shadow: none !important;
+              border: none !important;
+              padding: 0 !important;
+              max-width: 100% !important;
+            }
+          }
+        </style>
+        <style id="reportDynamicCss"></style>
+
+        <!-- Report Filters -->
+        <div class="card p-6 mb-6 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wide">Report Filters</h3>
+            <span id="activeRangeBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"></span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <!-- Report Type Dropdown -->
+            <div class="md:col-span-3">
+              <label class="label" for="reportTypeFilter">Report Type</label>
+              <select id="reportTypeFilter" class="input w-full" onchange="onReportTypeFilterChange()">
+                <option value="all">All Reports</option>
+                <option value="booking">Booking Report</option>
+                <option value="revenue">Revenue Report</option>
+                <option value="occupancy">Occupancy Report</option>
+                <option value="guest">Guest Report</option>
+              </select>
             </div>
-            <div>
-              <label class="label">End Date</label>
-              <input type="date" id="endDate" class="input w-full">
+
+            <!-- Date Granularity Dropdown (Day / Month / Year / Custom) -->
+            <div class="md:col-span-2">
+              <label class="label" for="dateGranularity">Filter By</label>
+              <select id="dateGranularity" class="input w-full" onchange="onGranularityChange()">
+                <option value="month">Month</option>
+                <option value="day">Day</option>
+                <option value="year">Year</option>
+                <option value="custom">Custom Range</option>
+              </select>
             </div>
-            <div class="flex items-end">
-              <button onclick="resetDateRange()" class="btn btn-secondary w-full">Reset Dates</button>
+
+            <!-- Dynamic Date Inputs -->
+            <div id="dayInputWrap" class="md:col-span-4 hidden">
+              <label class="label" for="filterDay">Select Day</label>
+              <input type="date" id="filterDay" class="input w-full" onchange="updateActiveRangeBadge()">
+            </div>
+
+            <div id="monthInputWrap" class="md:col-span-4">
+              <label class="label" for="filterMonth">Select Month</label>
+              <input type="month" id="filterMonth" class="input w-full" onchange="updateActiveRangeBadge()">
+            </div>
+
+            <div id="yearInputWrap" class="md:col-span-4 hidden">
+              <label class="label" for="filterYear">Select Year</label>
+              <select id="filterYear" class="input w-full" onchange="updateActiveRangeBadge()"></select>
+            </div>
+
+            <div id="customInputWrap" class="md:col-span-4 hidden">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="label" for="startDate">Start Date</label>
+                  <input type="date" id="startDate" class="input w-full" onchange="updateActiveRangeBadge()">
+                </div>
+                <div>
+                  <label class="label" for="endDate">End Date</label>
+                  <input type="date" id="endDate" class="input w-full" onchange="updateActiveRangeBadge()">
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="md:col-span-3 flex gap-2">
+              <button id="generateSelectedBtn" onclick="generateSelectedReport()" class="btn flex-1 text-white" style="background:#0f766e;">
+                <i class="fa-solid fa-eye mr-1.5"></i>Generate
+              </button>
+              <button onclick="resetFilters()" class="btn btn-secondary" title="Reset filters">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
             </div>
           </div>
         </div>
 
         <!-- Reports Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div id="reportsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5 no-print">
 
           <!-- Booking Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow">
+          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="booking">
             <div class="p-6 border-l-4" style="border-color: #059669;">
-              <h3 class="text-base font-semibold text-gray-900 mb-2">Booking Report</h3>
-              <p class="text-gray-600 text-sm mb-4">Complete listing of all bookings with guest and room details</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-6">
-                <li>• Booking details and status</li>
-                <li>• Guest information</li>
-                <li>• Room assignments</li>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="text-base font-semibold text-gray-900">Booking Report</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Bookings</span>
+              </div>
+              <p class="text-gray-600 text-sm mb-4">Complete listing of reservations with guest, room, and payment details</p>
+              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
+                <li>• Booking status &amp; cancellation log</li>
+                <li>• Payment breakdown &amp; room-type share</li>
+                <li>• Detailed booking ledger</li>
               </ul>
-              <button onclick="generateReport('booking')" class="btn w-full text-white" style="background:#059669;">
-                Generate PDF
-              </button>
+              <div class="flex gap-2">
+                <button onclick="previewReport('booking')" class="btn flex-1 text-white" style="background:#059669;">
+                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
+                </button>
+                <button onclick="downloadPdf('booking')" class="btn btn-secondary" title="Download PDF">
+                  <i class="fa-solid fa-file-pdf text-red-600"></i>
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- Revenue Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow">
+          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="revenue">
             <div class="p-6 border-l-4" style="border-color: #d97706;">
-              <h3 class="text-base font-semibold text-gray-900 mb-2">Revenue Report</h3>
-              <p class="text-gray-600 text-sm mb-4">Financial analysis with daily breakdowns and totals</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-6">
-                <li>• Total revenue by period</li>
-                <li>• Daily revenue breakdown</li>
-                <li>• Average booking value</li>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="text-base font-semibold text-gray-900">Revenue Report</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Revenue</span>
+              </div>
+              <p class="text-gray-600 text-sm mb-4">Financial performance with collection rates and daily breakdowns</p>
+              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
+                <li>• Gross, paid, and outstanding revenue</li>
+                <li>• Revenue by room &amp; cottage type</li>
+                <li>• Daily revenue trend bars</li>
               </ul>
-              <button onclick="generateReport('revenue')" class="btn w-full text-white" style="background:#d97706;">
-                Generate PDF
-              </button>
+              <div class="flex gap-2">
+                <button onclick="previewReport('revenue')" class="btn flex-1 text-white" style="background:#d97706;">
+                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
+                </button>
+                <button onclick="downloadPdf('revenue')" class="btn btn-secondary" title="Download PDF">
+                  <i class="fa-solid fa-file-pdf text-red-600"></i>
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- Occupancy Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow">
+          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="occupancy">
             <div class="p-6 border-l-4" style="border-color: #dc2626;">
-              <h3 class="text-base font-semibold text-gray-900 mb-2">Occupancy Report</h3>
-              <p class="text-gray-600 text-sm mb-4">Room occupancy statistics and utilization metrics</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-6">
-                <li>• Occupancy rates by period</li>
-                <li>• Room-wise statistics</li>
-                <li>• Utilization trends</li>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="text-base font-semibold text-gray-900">Occupancy Report</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700">Occupancy</span>
+              </div>
+              <p class="text-gray-600 text-sm mb-4">Room utilization metrics, peak occupancy, and daily capacity</p>
+              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
+                <li>• Average, peak &amp; lowest occupancy rates</li>
+                <li>• Room &amp; cottage utilization share</li>
+                <li>• Daily occupied vs. available rooms</li>
               </ul>
-              <button onclick="generateReport('occupancy')" class="btn w-full text-white" style="background:#dc2626;">
-                Generate PDF
-              </button>
+              <div class="flex gap-2">
+                <button onclick="previewReport('occupancy')" class="btn flex-1 text-white" style="background:#dc2626;">
+                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
+                </button>
+                <button onclick="downloadPdf('occupancy')" class="btn btn-secondary" title="Download PDF">
+                  <i class="fa-solid fa-file-pdf text-red-600"></i>
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- Guest Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow">
+          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="guest">
             <div class="p-6 border-l-4" style="border-color: #7c3aed;">
-              <h3 class="text-base font-semibold text-gray-900 mb-2">Guest Report</h3>
-              <p class="text-gray-600 text-sm mb-4">Comprehensive guest directory with booking history</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-6">
-                <li>• Guest directory and profiles</li>
-                <li>• Contact information</li>
-                <li>• Booking history</li>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="text-base font-semibold text-gray-900">Guest Report</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Guests</span>
+              </div>
+              <p class="text-gray-600 text-sm mb-4">Guest directory, repeat-stay metrics, and top spenders</p>
+              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
+                <li>• Active &amp; repeat guest overview</li>
+                <li>• Top guests by revenue leaderboard</li>
+                <li>• Full guest directory &amp; stay history</li>
               </ul>
-              <button onclick="generateReport('guest')" class="btn w-full text-white" style="background:#7c3aed;">
-                Generate PDF
-              </button>
+              <div class="flex gap-2">
+                <button onclick="previewReport('guest')" class="btn flex-1 text-white" style="background:#7c3aed;">
+                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
+                </button>
+                <button onclick="downloadPdf('guest')" class="btn btn-secondary" title="Download PDF">
+                  <i class="fa-solid fa-file-pdf text-red-600"></i>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Status Messages -->
-        <div id="statusMessage" class="mt-6"></div>
+        <div id="statusMessage" class="mt-5 no-print"></div>
+
+        <!-- On-Page Printable Report Preview -->
+        <div id="reportPreviewSection" class="hidden mt-6">
+          <div class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div>
+              <h3 id="previewToolbarTitle" class="text-sm font-bold text-gray-900">Report Preview</h3>
+              <p id="previewToolbarPeriod" class="text-xs text-gray-500"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="printCurrentReport()" class="btn text-white" style="background:#0f766e;">
+                <i class="fa-solid fa-print mr-1.5"></i>Print Report
+              </button>
+              <button id="previewDownloadPdfBtn" onclick="downloadCurrentPdf()" class="btn btn-secondary">
+                <i class="fa-solid fa-file-pdf text-red-600 mr-1.5"></i>Download PDF
+              </button>
+              <button onclick="closePreview()" class="btn btn-secondary">
+                <i class="fa-solid fa-xmark mr-1"></i>Close
+              </button>
+            </div>
+          </div>
+
+          <div id="reportPreviewPaper" class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 md:p-10 max-w-5xl mx-auto overflow-x-auto">
+            <div id="reportPreviewContent"></div>
+          </div>
+        </div>
       </div>
     </main>
   </div>
 
   <script>
-  function resetDateRange() {
-    document.getElementById('startDate').value = '';
-    document.getElementById('endDate').value = '';
+  let activeReportType = null;
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
   }
 
-  async function generateReport(reportType) {
+  function toYmd(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  }
+
+  function initFilterDefaults() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+
+    document.getElementById('filterDay').value = toYmd(now);
+    document.getElementById('filterMonth').value = `${currentYear}-${pad2(now.getMonth() + 1)}`;
+
+    const yearSelect = document.getElementById('filterYear');
+    yearSelect.innerHTML = '';
+    for (let y = currentYear + 1; y >= currentYear - 5; y--) {
+      const opt = document.createElement('option');
+      opt.value = String(y);
+      opt.textContent = String(y);
+      if (y === currentYear) opt.selected = true;
+      yearSelect.appendChild(opt);
+    }
+
+    const firstOfMonth = new Date(currentYear, now.getMonth(), 1);
+    document.getElementById('startDate').value = toYmd(firstOfMonth);
+    document.getElementById('endDate').value = toYmd(now);
+
+    onGranularityChange();
+    onReportTypeFilterChange();
+  }
+
+  function onGranularityChange() {
+    const mode = document.getElementById('dateGranularity').value;
+    document.getElementById('dayInputWrap').classList.toggle('hidden', mode !== 'day');
+    document.getElementById('monthInputWrap').classList.toggle('hidden', mode !== 'month');
+    document.getElementById('yearInputWrap').classList.toggle('hidden', mode !== 'year');
+    document.getElementById('customInputWrap').classList.toggle('hidden', mode !== 'custom');
+    updateActiveRangeBadge();
+  }
+
+  function getResolvedDateRange() {
+    const mode = document.getElementById('dateGranularity').value;
+    const now = new Date();
+
+    if (mode === 'day') {
+      const day = document.getElementById('filterDay').value || toYmd(now);
+      return { startDate: day, endDate: day };
+    }
+
+    if (mode === 'month') {
+      const monthVal = document.getElementById('filterMonth').value || `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+      const [y, m] = monthVal.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      return {
+        startDate: `${y}-${pad2(m)}-01`,
+        endDate: `${y}-${pad2(m)}-${pad2(lastDay)}`
+      };
+    }
+
+    if (mode === 'year') {
+      const y = document.getElementById('filterYear').value || String(now.getFullYear());
+      return { startDate: `${y}-01-01`, endDate: `${y}-12-31` };
+    }
+
     const startDate = document.getElementById('startDate').value;
     const endDate = document.getElementById('endDate').value;
-    const statusDiv = document.getElementById('statusMessage');
+    return { startDate, endDate };
+  }
 
-    // Show loading message
+  function updateActiveRangeBadge() {
+    const { startDate, endDate } = getResolvedDateRange();
+    const badge = document.getElementById('activeRangeBadge');
+    if (startDate && endDate) {
+      badge.textContent = startDate === endDate ? `Date: ${startDate}` : `Range: ${startDate} to ${endDate}`;
+    } else if (startDate || endDate) {
+      badge.textContent = `Range: ${startDate || '...'} to ${endDate || '...'}`;
+    } else {
+      badge.textContent = 'Default period';
+    }
+  }
+
+  function onReportTypeFilterChange() {
+    const selected = document.getElementById('reportTypeFilter').value;
+    const cards = document.querySelectorAll('[data-report-card]');
+    const grid = document.getElementById('reportsGrid');
+
+    cards.forEach(card => {
+      const type = card.getAttribute('data-report-card');
+      const show = selected === 'all' || selected === type;
+      card.classList.toggle('hidden', !show);
+    });
+
+    grid.classList.toggle('md:grid-cols-1', selected !== 'all');
+    grid.classList.toggle('md:grid-cols-2', selected === 'all');
+  }
+
+  function resetFilters() {
+    document.getElementById('reportTypeFilter').value = 'all';
+    document.getElementById('dateGranularity').value = 'month';
+    initFilterDefaults();
+    closePreview();
+    document.getElementById('statusMessage').innerHTML = '';
+  }
+
+  function buildReportUrl(reportType, isPreview) {
+    const { startDate, endDate } = getResolvedDateRange();
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    if (isPreview) params.append('preview', 'true');
+    const qs = params.toString();
+    return `/api/reports/${reportType}${qs ? '?' + qs : ''}`;
+  }
+
+  function generateSelectedReport() {
+    const selected = document.getElementById('reportTypeFilter').value;
+    const target = selected === 'all' ? 'booking' : selected;
+    if (selected === 'all') {
+      document.getElementById('reportTypeFilter').value = 'booking';
+      onReportTypeFilterChange();
+    }
+    previewReport(target);
+  }
+
+  async function previewReport(reportType) {
+    activeReportType = reportType;
+    const statusDiv = document.getElementById('statusMessage');
+    const previewSection = document.getElementById('reportPreviewSection');
+
     statusDiv.innerHTML = `
-      <div class="card p-4" style="border-left: 4px solid #3b82f6; background: #eff6ff;">
-        <p class="text-blue-900 font-semibold text-sm">Generating report... Please wait.</p>
+      <div class="card p-4" style="border-left: 4px solid #0f766e; background: #f0fdfa;">
+        <p class="text-teal-900 font-semibold text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Generating ${reportType} report...</p>
       </div>
     `;
 
     try {
-      let url = `/api/reports/${reportType}`;
-      if (startDate || endDate) {
-        const params = new URLSearchParams();
-        if (startDate) params.append('startDate', startDate);
-        if (endDate) params.append('endDate', endDate);
-        url += '?' + params.toString();
-      }
-
-      const response = await fetch(url);
+      const response = await fetch(buildReportUrl(reportType, true));
       const data = await response.json();
 
-      if (data.success && data.data?.url) {
-        // Show success message and download link
-        statusDiv.innerHTML = `
-          <div class="card p-4" style="border-left: 4px solid #059669; background: #f0fdf4;">
-            <p class="text-green-900 font-semibold text-sm">Report generated successfully</p>
-            <p class="text-xs text-green-700 mt-2">
-              <a href="${data.data.url}" target="_blank" class="underline font-semibold">Download PDF</a> | 
-              <a href="${data.data.url}" download class="underline font-semibold">Save As</a>
-            </p>
-          </div>
-        `;
-        
-        // Auto-download
-        window.open(data.data.url, '_blank');
+      if (data.success && data.data?.html) {
+        statusDiv.innerHTML = '';
+        document.getElementById('reportDynamicCss').textContent = data.data.css || '';
+        document.getElementById('reportPreviewContent').innerHTML = data.data.html;
+        document.getElementById('previewToolbarTitle').textContent = data.data.title || 'Report Preview';
+        document.getElementById('previewToolbarPeriod').textContent = `Period: ${data.data.periodLabel || ''}`;
+
+        previewSection.classList.remove('hidden');
+        previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         statusDiv.innerHTML = `
           <div class="card p-4" style="border-left: 4px solid #dc2626; background: #fef2f2;">
-            <p class="text-red-900 font-semibold text-sm">Error: ${data.error || 'Failed to generate report'}</p>
+            <p class="text-red-900 font-semibold text-sm">Error: ${data.message || data.error || 'Failed to generate report'}</p>
           </div>
         `;
       }
@@ -242,6 +493,62 @@
     }
   }
 
+  async function downloadPdf(reportType) {
+    const statusDiv = document.getElementById('statusMessage');
+    statusDiv.innerHTML = `
+      <div class="card p-4" style="border-left: 4px solid #3b82f6; background: #eff6ff;">
+        <p class="text-blue-900 font-semibold text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Preparing PDF download...</p>
+      </div>
+    `;
+
+    try {
+      const response = await fetch(buildReportUrl(reportType, false));
+      const data = await response.json();
+
+      if (data.success && data.data?.url) {
+        statusDiv.innerHTML = `
+          <div class="card p-4" style="border-left: 4px solid #059669; background: #f0fdf4;">
+            <p class="text-green-900 font-semibold text-sm">PDF generated successfully</p>
+            <p class="text-xs text-green-700 mt-1.5">
+              <a href="${data.data.url}" target="_blank" class="underline font-semibold">Open PDF</a> |
+              <a href="${data.data.url}" download class="underline font-semibold">Save As</a>
+            </p>
+          </div>
+        `;
+        window.open(data.data.url, '_blank');
+      } else {
+        statusDiv.innerHTML = `
+          <div class="card p-4" style="border-left: 4px solid #dc2626; background: #fef2f2;">
+            <p class="text-red-900 font-semibold text-sm">PDF Error: ${data.message || data.error || 'Failed to generate PDF'}</p>
+          </div>
+        `;
+      }
+    } catch (error) {
+      statusDiv.innerHTML = `
+        <div class="card p-4" style="border-left: 4px solid #dc2626; background: #fef2f2;">
+          <p class="text-red-900 font-semibold text-sm">Error: ${error.message}</p>
+        </div>
+      `;
+    }
+  }
+
+  function downloadCurrentPdf() {
+    if (activeReportType) {
+      downloadPdf(activeReportType);
+    }
+  }
+
+  function printCurrentReport() {
+    window.print();
+  }
+
+  function closePreview() {
+    document.getElementById('reportPreviewSection').classList.add('hidden');
+    document.getElementById('reportPreviewContent').innerHTML = '';
+    activeReportType = null;
+  }
+
+  document.addEventListener('DOMContentLoaded', initFilterDefaults);
   </script>
 
 <!-- Logout Confirmation Modal -->

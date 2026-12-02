@@ -1,134 +1,59 @@
 /*
   RJMBook Report Controller
-  Handles PDF report generation API endpoints
+  Handles on-page report preview and PDF report generation API endpoints
 */
 
 import { reportService } from "../services/reportService.js";
 
 /**
- * GET /api/reports/booking
- * Generate booking report PDF
+ * Shared handler for all report endpoints.
+ * Supports ?preview=true for instant on-page rendering and default/false for PDF export.
  */
-export async function generateBookingReport(req, res) {
+async function handleReportRequest(req, res, label, generatorFn) {
   try {
-    const { startDate, endDate } = req.query;
-    const result = await reportService.generateBookingReport(startDate, endDate);
+    const { startDate, endDate, preview } = req.query;
+    const isPreview = preview === "true" || preview === "1";
+    const result = await generatorFn.call(reportService, startDate || null, endDate || null, { preview: isPreview });
 
     if (result.success) {
       return res.json({
         success: true,
-        message: "Booking Report generated successfully",
+        message: `${label} generated successfully`,
         data: result
       });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: "Failed to generate report",
-        message: result.error
-      });
     }
-  } catch (error) {
-    console.error("Booking report error:", error);
-    res.status(500).json({
+
+    return res.status(500).json({
       success: false,
-      error: "Failed to generate booking report",
+      error: `Failed to generate ${label.toLowerCase()}`,
+      message: result.error
+    });
+  } catch (error) {
+    console.error(`${label} error:`, error);
+    return res.status(500).json({
+      success: false,
+      error: `Failed to generate ${label.toLowerCase()}`,
       message: error.message
     });
   }
 }
 
-/**
- * GET /api/reports/guest
- * Generate guest report PDF
- */
-export async function generateGuestReport(req, res) {
-  try {
-    const { startDate, endDate } = req.query;
-    const result = await reportService.generateGuestReport(startDate, endDate);
-
-    if (result.success) {
-      return res.json({
-        success: true,
-        message: "Guest Report generated successfully",
-        data: result
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: "Failed to generate report",
-        message: result.error
-      });
-    }
-  } catch (error) {
-    console.error("Guest report error:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to generate guest report",
-      message: error.message
-    });
-  }
+/** GET /api/reports/booking */
+export function generateBookingReport(req, res) {
+  return handleReportRequest(req, res, "Booking Report", reportService.generateBookingReport);
 }
 
-/**
- * GET /api/reports/revenue
- * Generate revenue report PDF
- */
-export async function generateRevenueReport(req, res) {
-  try {
-    const { startDate, endDate } = req.query;
-    const result = await reportService.generateRevenueReport(startDate, endDate);
-
-    if (result.success) {
-      return res.json({
-        success: true,
-        message: "Revenue Report generated successfully",
-        data: result
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: "Failed to generate report",
-        message: result.error
-      });
-    }
-  } catch (error) {
-    console.error("Revenue report error:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to generate revenue report",
-      message: error.message
-    });
-  }
+/** GET /api/reports/guest */
+export function generateGuestReport(req, res) {
+  return handleReportRequest(req, res, "Guest Report", reportService.generateGuestReport);
 }
 
-/**
- * GET /api/reports/occupancy
- * Generate occupancy report PDF
- */
-export async function generateOccupancyReport(req, res) {
-  try {
-    const { startDate, endDate } = req.query;
-    const result = await reportService.generateOccupancyReport(startDate, endDate);
+/** GET /api/reports/revenue */
+export function generateRevenueReport(req, res) {
+  return handleReportRequest(req, res, "Revenue Report", reportService.generateRevenueReport);
+}
 
-    if (result.success) {
-      return res.json({
-        success: true,
-        message: "Occupancy Report generated successfully",
-        data: result
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: "Failed to generate report",
-        message: result.error
-      });
-    }
-  } catch (error) {
-    console.error("Occupancy report error:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to generate occupancy report",
-      message: error.message
-    });
-  }
+/** GET /api/reports/occupancy */
+export function generateOccupancyReport(req, res) {
+  return handleReportRequest(req, res, "Occupancy Report", reportService.generateOccupancyReport);
 }
