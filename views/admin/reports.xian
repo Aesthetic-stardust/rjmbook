@@ -133,7 +133,6 @@
             <div class="md:col-span-3">
               <label class="label" for="reportTypeFilter">Report Type</label>
               <select id="reportTypeFilter" class="input w-full" onchange="onReportTypeFilterChange()">
-                <option value="all">All Reports</option>
                 <option value="booking">Booking Report</option>
                 <option value="revenue">Revenue Report</option>
                 <option value="occupancy">Occupancy Report</option>
@@ -186,109 +185,12 @@
               <button id="generateSelectedBtn" onclick="generateSelectedReport()" class="btn flex-1 text-white" style="background:#0f766e;">
                 <i class="fa-solid fa-eye mr-1.5"></i>Generate
               </button>
+              <button onclick="downloadSelectedPdf()" class="btn btn-secondary" title="Download PDF">
+                <i class="fa-solid fa-file-pdf text-red-600"></i>
+              </button>
               <button onclick="resetFilters()" class="btn btn-secondary" title="Reset filters">
                 <i class="fa-solid fa-rotate-left"></i>
               </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Reports Grid -->
-        <div id="reportsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5 no-print">
-
-          <!-- Booking Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="booking">
-            <div class="p-6 border-l-4" style="border-color: #059669;">
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <h3 class="text-base font-semibold text-gray-900">Booking Report</h3>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Bookings</span>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">Complete listing of reservations with guest, room, and payment details</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
-                <li>• Booking status &amp; cancellation log</li>
-                <li>• Payment breakdown &amp; room-type share</li>
-                <li>• Detailed booking ledger</li>
-              </ul>
-              <div class="flex gap-2">
-                <button onclick="previewReport('booking')" class="btn flex-1 text-white" style="background:#059669;">
-                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
-                </button>
-                <button onclick="downloadPdf('booking')" class="btn btn-secondary" title="Download PDF">
-                  <i class="fa-solid fa-file-pdf text-red-600"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Revenue Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="revenue">
-            <div class="p-6 border-l-4" style="border-color: #d97706;">
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <h3 class="text-base font-semibold text-gray-900">Revenue Report</h3>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Revenue</span>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">Financial performance with collection rates and daily breakdowns</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
-                <li>• Gross, paid, and outstanding revenue</li>
-                <li>• Revenue by room &amp; cottage type</li>
-                <li>• Daily revenue trend bars</li>
-              </ul>
-              <div class="flex gap-2">
-                <button onclick="previewReport('revenue')" class="btn flex-1 text-white" style="background:#d97706;">
-                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
-                </button>
-                <button onclick="downloadPdf('revenue')" class="btn btn-secondary" title="Download PDF">
-                  <i class="fa-solid fa-file-pdf text-red-600"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Occupancy Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="occupancy">
-            <div class="p-6 border-l-4" style="border-color: #dc2626;">
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <h3 class="text-base font-semibold text-gray-900">Occupancy Report</h3>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700">Occupancy</span>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">Room utilization metrics, peak occupancy, and daily capacity</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
-                <li>• Average, peak &amp; lowest occupancy rates</li>
-                <li>• Room &amp; cottage utilization share</li>
-                <li>• Daily occupied vs. available rooms</li>
-              </ul>
-              <div class="flex gap-2">
-                <button onclick="previewReport('occupancy')" class="btn flex-1 text-white" style="background:#dc2626;">
-                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
-                </button>
-                <button onclick="downloadPdf('occupancy')" class="btn btn-secondary" title="Download PDF">
-                  <i class="fa-solid fa-file-pdf text-red-600"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Guest Report -->
-          <div class="card overflow-hidden hover:shadow-md transition-shadow" data-report-card="guest">
-            <div class="p-6 border-l-4" style="border-color: #7c3aed;">
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <h3 class="text-base font-semibold text-gray-900">Guest Report</h3>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Guests</span>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">Guest directory, repeat-stay metrics, and top spenders</p>
-              <ul class="text-sm text-gray-600 space-y-1.5 mb-5">
-                <li>• Active &amp; repeat guest overview</li>
-                <li>• Top guests by revenue leaderboard</li>
-                <li>• Full guest directory &amp; stay history</li>
-              </ul>
-              <div class="flex gap-2">
-                <button onclick="previewReport('guest')" class="btn flex-1 text-white" style="background:#7c3aed;">
-                  <i class="fa-solid fa-file-lines mr-1.5"></i>View Report
-                </button>
-                <button onclick="downloadPdf('guest')" class="btn btn-secondary" title="Download PDF">
-                  <i class="fa-solid fa-file-pdf text-red-600"></i>
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -412,21 +314,14 @@
 
   function onReportTypeFilterChange() {
     const selected = document.getElementById('reportTypeFilter').value;
-    const cards = document.querySelectorAll('[data-report-card]');
-    const grid = document.getElementById('reportsGrid');
-
-    cards.forEach(card => {
-      const type = card.getAttribute('data-report-card');
-      const show = selected === 'all' || selected === type;
-      card.classList.toggle('hidden', !show);
-    });
-
-    grid.classList.toggle('md:grid-cols-1', selected !== 'all');
-    grid.classList.toggle('md:grid-cols-2', selected === 'all');
+    const previewVisible = !document.getElementById('reportPreviewSection').classList.contains('hidden');
+    if (previewVisible && selected) {
+      previewReport(selected);
+    }
   }
 
   function resetFilters() {
-    document.getElementById('reportTypeFilter').value = 'all';
+    document.getElementById('reportTypeFilter').value = 'booking';
     document.getElementById('dateGranularity').value = 'month';
     initFilterDefaults();
     closePreview();
@@ -444,13 +339,13 @@
   }
 
   function generateSelectedReport() {
-    const selected = document.getElementById('reportTypeFilter').value;
-    const target = selected === 'all' ? 'booking' : selected;
-    if (selected === 'all') {
-      document.getElementById('reportTypeFilter').value = 'booking';
-      onReportTypeFilterChange();
-    }
-    previewReport(target);
+    const selected = document.getElementById('reportTypeFilter').value || 'booking';
+    previewReport(selected);
+  }
+
+  function downloadSelectedPdf() {
+    const selected = document.getElementById('reportTypeFilter').value || 'booking';
+    downloadPdf(selected);
   }
 
   async function previewReport(reportType) {
