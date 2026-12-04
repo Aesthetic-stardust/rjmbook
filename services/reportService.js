@@ -30,9 +30,12 @@ const REPORT_CSS = `
     justify-content: space-between;
     align-items: flex-start;
     gap: 20px;
-    padding-bottom: 18px;
+    padding: 18px 20px;
     margin-bottom: 24px;
-    border-bottom: 3px solid var(--rs-accent, #0f766e);
+    background: linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%);
+    border: 1px solid #e2e8f0;
+    border-left: 5px solid var(--rs-accent, #0f766e);
+    border-radius: 10px;
   }
   .report-sheet .rs-brand {
     display: inline-flex;
@@ -450,7 +453,7 @@ export class ReportService {
         <div class="report-sheet" style="--rs-accent:#059669;">
           <div class="rs-header">
             <div>
-              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • Naruwan Beach Resort</div>
+              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • RJM Beach Resort</div>
               <h1>Booking Report</h1>
               <div class="rs-subtitle">Reservations, room assignments, and booking status summary</div>
             </div>
@@ -522,7 +525,7 @@ export class ReportService {
           </div>
 
           <div class="rs-footer">
-            <span>RJMBook Resort Management System — Official Report</span>
+            <span>RJM Beach Resort · Bansud, Oriental Mindoro — Official Booking Report</span>
             <span>Period: ${periodLabel}</span>
           </div>
         </div>`;
@@ -628,11 +631,28 @@ export class ReportService {
             </tr>`;
         }).join("");
 
+      const transactionRows = bookings.slice(0, 150).map(b => {
+        const guestName = b.Guest ? `${b.Guest.firstName || ""} ${b.Guest.lastName || ""}`.trim() : "Guest";
+        const roomLabel = b.Room ? `${b.Room.roomNumber || ""} (${b.Room.RoomType?.name || ""})` : "Unassigned";
+        const payStatus = b.paymentStatus || "unpaid";
+        const payClass = payStatus === "paid" ? "paid" : payStatus === "for_verification" ? "confirmed" : "unpaid";
+        return `
+          <tr>
+            <td><strong>#${b.id}</strong></td>
+            <td>${this.escapeHtml(guestName)}</td>
+            <td>${this.escapeHtml(roomLabel)}</td>
+            <td>${this.formatDateShort(b.checkIn)}</td>
+            <td>${this.escapeHtml(b.paymentMethod || "—")}</td>
+            <td class="ctr"><span class="rs-badge ${payClass}">${this.escapeHtml(payStatus.replace("_", " "))}</span></td>
+            <td class="num"><strong>${this.formatCurrency(b.totalAmount)}</strong></td>
+          </tr>`;
+      }).join("");
+
       const sheetHtml = `
         <div class="report-sheet" style="--rs-accent:#d97706;">
           <div class="rs-header">
             <div>
-              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • Naruwan Beach Resort</div>
+              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • RJM Beach Resort</div>
               <h1>Revenue Report</h1>
               <div class="rs-subtitle">Financial performance, payment collection, and daily revenue breakdown</div>
             </div>
@@ -673,8 +693,18 @@ export class ReportService {
             </table>
           </div>
 
+          <div class="rs-section">
+            <div class="rs-section-title">Transaction Details <span class="rs-section-note">Showing ${Math.min(bookings.length, 150)} of ${bookings.length}</span></div>
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Guest</th><th>Room / Cottage</th><th>Check-in</th><th>Method</th><th class="ctr">Payment</th><th class="num">Amount</th></tr>
+              </thead>
+              <tbody>${transactionRows || `<tr><td colspan="7" class="rs-empty">No transactions found for this period.</td></tr>`}</tbody>
+            </table>
+          </div>
+
           <div class="rs-footer">
-            <span>RJMBook Resort Management System — Financial Summary</span>
+            <span>RJM Beach Resort · Bansud, Oriental Mindoro — Financial Summary</span>
             <span>Period: ${periodLabel}</span>
           </div>
         </div>`;
@@ -798,6 +828,23 @@ export class ReportService {
             </tr>`;
         }).join("");
 
+      const transactionRows = bookings.slice(0, 150).map(b => {
+        const guestName = b.Guest ? `${b.Guest.firstName || ""} ${b.Guest.lastName || ""}`.trim() : "Guest";
+        const roomLabel = b.Room ? `${b.Room.roomNumber || ""} (${b.Room.RoomType?.name || ""})` : "Unassigned";
+        const payStatus = b.paymentStatus || "unpaid";
+        const payClass = payStatus === "paid" ? "paid" : payStatus === "for_verification" ? "confirmed" : "unpaid";
+        return `
+          <tr>
+            <td><strong>#${b.id}</strong></td>
+            <td>${this.escapeHtml(guestName)}</td>
+            <td>${this.escapeHtml(roomLabel)}</td>
+            <td>${this.formatDateShort(b.checkIn)}</td>
+            <td>${this.escapeHtml(b.paymentMethod || "—")}</td>
+            <td class="ctr"><span class="rs-badge ${payClass}">${this.escapeHtml(payStatus.replace("_", " "))}</span></td>
+            <td class="num"><strong>${this.formatCurrency(b.totalAmount)}</strong></td>
+          </tr>`;
+      }).join("");
+
       const snapshotRows = dailySeries.map(s => {
         const rate = s.occupancyRate;
         const avail = Math.max((s.totalRooms || totalRooms) - s.occupiedRooms, 0);
@@ -820,7 +867,7 @@ export class ReportService {
         <div class="report-sheet" style="--rs-accent:#dc2626;">
           <div class="rs-header">
             <div>
-              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • Naruwan Beach Resort</div>
+              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • RJM Beach Resort</div>
               <h1>Occupancy Report</h1>
               <div class="rs-subtitle">Room utilization, capacity trends, and daily occupancy rates</div>
             </div>
@@ -860,7 +907,7 @@ export class ReportService {
           </div>
 
           <div class="rs-footer">
-            <span>RJMBook Resort Management System — Occupancy Analytics</span>
+            <span>RJM Beach Resort · Bansud, Oriental Mindoro — Occupancy Analytics</span>
             <span>Period: ${periodLabel}</span>
           </div>
         </div>`;
@@ -950,7 +997,7 @@ export class ReportService {
         <div class="report-sheet" style="--rs-accent:#7c3aed;">
           <div class="rs-header">
             <div>
-              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • Naruwan Beach Resort</div>
+              <div class="rs-brand"><span class="rs-brand-dot"></span>RJMBook • RJM Beach Resort</div>
               <h1>Guest Report</h1>
               <div class="rs-subtitle">Guest directory, repeat-stay activity, and revenue contribution</div>
             </div>
@@ -997,7 +1044,7 @@ export class ReportService {
           </div>
 
           <div class="rs-footer">
-            <span>RJMBook Resort Management System — Guest Directory</span>
+            <span>RJM Beach Resort · Bansud, Oriental Mindoro — Guest Directory</span>
             <span>Period: ${periodLabel}</span>
           </div>
         </div>`;
