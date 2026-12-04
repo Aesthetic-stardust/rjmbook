@@ -2,9 +2,9 @@
 <body class="min-h-screen font-body flex flex-col"
       style="background-image: url('/landingpage.jpg'); background-size: cover; background-position: center; background-attachment: fixed;">
 
-  <!-- Light airy tropical overlay for readability -->
+  <!-- Refined coastal scrim for crisp readability -->
   <div class="fixed inset-0 pointer-events-none" style="z-index:1;
-    background: linear-gradient(160deg, rgba(13,148,136,.34) 0%, rgba(20,184,166,.18) 50%, rgba(6,182,212,.14) 100%);">
+    background: linear-gradient(180deg, rgba(15,23,42,.42) 0%, rgba(15,118,110,.24) 50%, rgba(15,23,42,.48) 100%);">
   </div>
 
   <div class="relative flex flex-col flex-1" style="z-index:2;">
@@ -33,12 +33,12 @@
           </div>
 
           <!-- Headline -->
-          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05] drop-shadow-lg"
-              style="letter-spacing: -.025em;">
+          <h1 class="text-5xl sm:text-6xl md:text-[5rem] font-bold font-display text-white mb-5 leading-[1.05]"
+              style="letter-spacing: -.025em; text-shadow: 0 4px 24px rgba(15,23,42,.55);">
             RJM<br>
-            <span style="background: linear-gradient(135deg,#5eead4 0%,#67e8f9 45%,#a5f3fc 100%);
+            <span style="background: linear-gradient(135deg,#fef3c7 0%,#fde68a 50%,#ffffff 100%);
                          -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-                         filter: drop-shadow(0 0 18px rgba(94,234,212,.85)) drop-shadow(0 0 40px rgba(103,232,249,.5));">
+                         filter: drop-shadow(0 4px 16px rgba(15,23,42,.55));">
               Beach Resort
             </span>
           </h1>
@@ -73,22 +73,22 @@
           </div>
 
           <!-- Stats strip -->
-          <div class="inline-flex flex-wrap justify-center gap-px rounded-2xl overflow-hidden"
-               style="background: rgba(255,255,255,.88); border: 1px solid rgba(255,255,255,.95); backdrop-filter: blur(16px); box-shadow: 0 12px 32px rgba(13,148,136,.18);">
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(15,118,110,.12);">
+          <div class="inline-grid grid-cols-2 sm:grid-cols-4 rounded-2xl overflow-hidden"
+               style="background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.95); backdrop-filter: blur(16px); box-shadow: 0 16px 36px rgba(15,23,42,.18);">
+            <div class="px-7 py-4 text-center flex flex-col justify-center" style="border-right: 1px solid rgba(15,118,110,.12);">
               <p class="stat-number text-slate-900">6<span class="text-teal-600">+</span></p>
               <p class="stat-label text-slate-600">Cottage Types</p>
             </div>
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(15,118,110,.12);">
+            <div class="px-7 py-4 text-center flex flex-col justify-center sm:border-r" style="border-color: rgba(15,118,110,.12);">
               <p class="stat-number text-slate-900">50</p>
               <p class="stat-label text-slate-600">Max Capacity</p>
             </div>
-            <div class="px-7 py-4 text-center" style="border-right: 1px solid rgba(15,118,110,.12);">
+            <div class="px-7 py-4 text-center flex flex-col justify-center" style="border-right: 1px solid rgba(15,118,110,.12);">
               <p class="stat-number text-slate-900">24<span class="text-teal-600">/7</span></p>
               <p class="stat-label text-slate-600">Operations</p>
             </div>
-            <div class="px-7 py-4 text-center">
-              <p class="stat-number text-slate-900" style="font-size:1.75rem;">Fast</p>
+            <div class="px-7 py-4 text-center flex flex-col justify-center">
+              <p class="stat-number text-slate-900">Fast</p>
               <p class="stat-label text-slate-600">Easy Booking</p>
             </div>
           </div>
@@ -97,7 +97,7 @@
       </section>
 
       <!-- Scroll hint -->
-      <div class="flex justify-center pb-10 -mt-4">
+      <div class="flex justify-center pb-12 mt-1">
         <a href="#features" class="inline-flex flex-col items-center gap-1 px-4 py-1.5 rounded-full text-teal-900 hover:text-teal-700 transition-colors text-xs font-bold uppercase tracking-widest shadow-sm"
            style="background: rgba(255,255,255,.82); backdrop-filter: blur(8px);">
           <span>Scroll to explore</span>
