@@ -85,48 +85,85 @@ export async function staffDashboard(req, res) {
 // ── Staff Reservations ───────────────────────────────────────────────────────
 export async function staffReservations(req, res) {
   try {
+    const PAGE_SIZE = 15;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const statusFilter = req.query.status || 'all';
+
     // Get sort parameters from query
-    const sortBy = req.query.sortBy || 'checkIn'; // default sort by checkIn
-    const sortOrder = req.query.sortOrder || 'DESC'; // default descending
-    
-    // Map sort field names to database columns
+    const sortBy = req.query.sortBy || 'checkIn';
+    const sortOrder = req.query.sortOrder || 'DESC';
     const sortFieldMap = {
       'id': 'id',
-      'guestName': 'Guest.firstName', // Will sort by first name
+      'guestName': 'Guest.firstName',
       'checkIn': 'checkIn',
       'checkOut': 'checkOut'
     };
-    
-    // Get the actual sort field, default to checkIn if invalid
     const sortField = sortFieldMap[sortBy] || 'checkIn';
-    
-    // Validate sort order
     const validSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
-    
-    const bookings = await Booking.findAll({
-      order: [[sortField, validSortOrder]],
-      include: [
-        { model: Room, include: [RoomType] },
-        { model: Guest }
-      ]
-    });
 
-    const totalBookings  = bookings.length;
-    const confirmedCount = bookings.filter(b => b.status === "confirmed").length;
-    const pendingCount   = bookings.filter(b => b.status === "pending").length;
-    const cancelledCount = bookings.filter(b => b.status === "cancelled").length;
-    const completedCount = bookings.filter(b => ["checked_out", "early_checkout"].includes(b.status)).length;
-    const checkedInCount = bookings.filter(b => b.status === "checked_in").length;
+    const statusWhereMap = {
+      pending:    { status: 'pending' },
+      confirmed:  { status: 'confirmed' },
+      checked_in: { status: 'checked_in' },
+      cancelled:  { status: 'cancelled' },
+      completed:  { status: { [Op.in]: ['checked_out', 'early_checkout'] } }
+    };
+    const where = statusWhereMap[statusFilter] || {};
 
-    res.render("staff/reservations", {
-      title: "Reservations | Staff Panel",
-      bookings: bookings.map(b => b.toJSON()),
+    const [
       totalBookings,
       confirmedCount,
       pendingCount,
       cancelledCount,
       completedCount,
       checkedInCount,
+      { count: filteredTotal, rows: bookingRows }
+    ] = await Promise.all([
+      Booking.count(),
+      Booking.count({ where: { status: 'confirmed' } }),
+      Booking.count({ where: { status: 'pending' } }),
+      Booking.count({ where: { status: 'cancelled' } }),
+      Booking.count({ where: { status: { [Op.in]: ['checked_out', 'early_checkout'] } } }),
+      Booking.count({ where: { status: 'checked_in' } }),
+      Booking.findAndCountAll({
+        where,
+        order: [[sortField, validSortOrder]],
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+        include: [
+          { model: Room, include: [RoomType] },
+          { model: Guest }
+        ],
+        distinct: true
+      })
+    ]);
+
+    const totalPages = Math.ceil(filteredTotal / PAGE_SIZE) || 1;
+    const pagination = {
+      total: filteredTotal,
+      page,
+      totalPages,
+      hasPrev: page > 1,
+      hasNext: page < totalPages,
+      prevPage: page - 1,
+      nextPage: page + 1,
+      pages: Array.from({ length: totalPages }, (_, i) => ({
+        num: i + 1,
+        isCurrent: i + 1 === page
+      }))
+    };
+
+    res.render("staff/reservations", {
+      title: "Reservations | Staff Panel",
+      bookings: bookingRows.map(b => b.toJSON()),
+      totalBookings,
+      confirmedCount,
+      pendingCount,
+      cancelledCount,
+      completedCount,
+      checkedInCount,
+      pagination,
+      statusFilter,
       currentSort: { sortBy, sortOrder: validSortOrder }
     });
   } catch (err) {
