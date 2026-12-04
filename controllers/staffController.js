@@ -200,22 +200,28 @@ export async function staffRoomStatus(req, res) {
 
     const occupiedRoomIds = new Set(activeBookings.map(b => b.roomId));
     const bookingByRoom = {};
-    activeBookings.forEach(b => { bookingByRoom[b.roomId] = b; });
+    activeBookings.forEach(b => { bookingByRoom[b.roomId] = b.toJSON(); });
 
     const roomsWithStatus = rooms.map(r => {
       const rj = r.toJSON();
       rj.isOccupied = occupiedRoomIds.has(r.id);
+      rj.unitAvailable = rj.isAvailable !== false && rj.RoomType?.isAvailable !== false;
       rj.currentBooking = bookingByRoom[r.id] || null;
       return rj;
     });
 
+    const roomItems = roomsWithStatus.filter(r => r.RoomType?.category !== "cottage");
+    const cottageItems = roomsWithStatus.filter(r => r.RoomType?.category === "cottage");
+
     const totalRooms    = rooms.length;
     const occupiedCount = occupiedRoomIds.size;
-    const availableCount = totalRooms - occupiedCount;
+    const availableCount = roomsWithStatus.filter(r => !r.isOccupied && r.unitAvailable).length;
 
     res.render("staff/room-status", {
-      title: "Room Status | Staff Panel",
+      title: "Room/Cottage Availability | Staff Panel",
       rooms: roomsWithStatus,
+      roomItems,
+      cottageItems,
       totalRooms,
       occupiedCount,
       availableCount,

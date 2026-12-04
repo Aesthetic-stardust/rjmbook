@@ -53,7 +53,7 @@
       <a href="/admin/room-availability"
          class="sidebar-link {{#if (eq currentPage 'room-availability')}}active{{/if}}">
         <i class="fa-solid fa-door-open w-4 text-center flex-shrink-0"></i>
-        <span>Room Availability</span>
+        <span>Room/Cottage Availability</span>
       </a>
 
       <a href="/admin/rooms"
