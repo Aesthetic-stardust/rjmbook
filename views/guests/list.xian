@@ -120,7 +120,12 @@
                     {{this.firstName.[0]}}
                   </div>
                   <div>
-                    <p class="font-semibold text-gray-800 text-sm">{{this.firstName}} {{this.lastName}}</p>
+                    <a href="/guests/{{this.id}}"
+                       class="font-semibold text-teal-700 hover:text-teal-900 hover:underline text-sm inline-flex items-center gap-1.5 transition-colors"
+                       title="View booking history &amp; receipts">
+                      {{this.firstName}} {{this.lastName}}
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
+                    </a>
                     <p class="text-xs text-gray-400">#{{this.id}}</p>
                   </div>
                 </div>
