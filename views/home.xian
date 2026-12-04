@@ -362,32 +362,32 @@
                 {{/if}}
               </div>
 
-              <div class="grid grid-cols-3 gap-3">
-                <div class="bg-white rounded-2xl p-5 shadow-sm text-center"
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm text-center"
                      style="border: 1px solid rgba(253,211,77,.3);">
                   <div class="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-3"
                        style="background: linear-gradient(135deg,#f0fdfa,#ccfbf1);">
                     <i class="fa-solid fa-bullseye text-teal-600 text-sm"></i>
                   </div>
-                  <p class="text-xs font-bold text-gray-800 mb-0.5">Your Voice</p>
+                  <p class="text-xs font-bold text-gray-800 mb-0.5 break-words">Your Voice</p>
                   <p class="text-[11px] text-gray-400 leading-tight">Every review helps</p>
                 </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm text-center"
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm text-center"
                      style="border: 1px solid rgba(253,211,77,.3);">
                   <div class="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-3"
                        style="background: linear-gradient(135deg,#eff6ff,#dbeafe);">
                     <i class="fa-solid fa-chart-bar text-blue-600 text-sm"></i>
                   </div>
-                  <p class="text-xs font-bold text-gray-800 mb-0.5">AI Analysis</p>
+                  <p class="text-xs font-bold text-gray-800 mb-0.5 break-words">AI Analysis</p>
                   <p class="text-[11px] text-gray-400 leading-tight">Smart detection</p>
                 </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm text-center"
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm text-center"
                      style="border: 1px solid rgba(253,211,77,.3);">
                   <div class="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-3"
                        style="background: linear-gradient(135deg,#fef9c3,#fde68a);">
                     <i class="fa-solid fa-lightbulb text-amber-600 text-sm"></i>
                   </div>
-                  <p class="text-xs font-bold text-gray-800 mb-0.5">Improvement</p>
+                  <p class="text-xs font-bold text-gray-800 mb-0.5 break-words">Improvement</p>
                   <p class="text-[11px] text-gray-400 leading-tight">Drives excellence</p>
                 </div>
               </div>
