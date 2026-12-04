@@ -73,20 +73,29 @@ export class SentimentAnalysisService {
     this.positiveWords = [
       "excellent", "amazing", "wonderful", "great", "fantastic", "outstanding",
       "perfect", "beautiful", "lovely", "impressive", "exceptional", "superb",
-      "loved", "enjoyed", "happy", "satisfied", "comfortable", "clean",
+      "loved", "love", "enjoyed", "enjoy", "happy", "satisfied", "comfortable", "clean",
       "friendly", "helpful", "delicious", "tasty", "fresh", "peaceful",
-      "relaxing", "fun", "memorable", "incredible", "gorgeous", "fantastic",
-      "awesome", "brilliant", "nice", "good", "best", "recommend"
+      "relaxing", "fun", "memorable", "incredible", "gorgeous",
+      "awesome", "brilliant", "nice", "good", "best", "recommend",
+      "accommodating", "hospitable", "approachable", "welcoming",
+      "worth", "worthwhile", "affordable", "reasonable", "enjoyable",
+      "cozy", "spacious", "kind", "polite", "courteous", "attentive",
+      "responsive", "fast", "smooth", "convenient", "safe", "refreshing", "stunning"
     ];
 
     this.negativeWords = [
-      "terrible", "awful", "horrible", "bad", "poor", "disappointing",
-      "disgusting", "dirty", "uncomfortable", "rude", "unhelpful", "expensive",
-      "loud", "noisy", "small", "cold", "hot", "broken", "damaged",
+      "terrible", "awful", "horrible", "bad", "poor", "disappointing", "disappointed",
+      "disgusting", "dirty", "uncomfortable", "rude", "unhelpful", "expensive", "overpriced",
+      "loud", "noisy", "small", "cold", "hot", "broken", "damaged", "leaking", "leak",
       "slow", "late", "wrong", "mistake", "issue", "problem", "complained",
-      "hate", "hated", "worst", "disappointing", "upset", "angry", "annoyed",
-      "disgusted", "frustrated"
+      "hate", "hated", "worst", "upset", "angry", "annoyed",
+      "disgusted", "frustrated", "unaccommodating", "unfriendly", "inattentive",
+      "unresponsive", "crowded", "stinky", "smelly", "filthy", "unclean",
+      "mediocre", "lacking", "missing", "waste", "hassle", "inconvenient", "unsafe"
     ];
+
+    this.positiveEmojis = ["❤️", "❤", "😍", "🥰", "👍", "😊", "😁", "🙌", "💯", "⭐", "🌟", "💖", "💕", "👌"];
+    this.negativeEmojis = ["😡", "🤬", "👎", "😞", "😢", "😭", "😠", "💔", "🤢", "🤮"];
 
     this.negationWords = ["no", "not", "never", "neither", "hardly", "barely"];
 
@@ -382,13 +391,21 @@ export class SentimentAnalysisService {
       negativeCount = 1;
     }
 
+    // Check emojis in text (works even when attached to words like "money❤️")
+    for (const em of this.positiveEmojis) {
+      if (lower.includes(em)) positiveCount += 1;
+    }
+    for (const em of this.negativeEmojis) {
+      if (lower.includes(em)) negativeCount += 1;
+    }
+
     const total = positiveCount + negativeCount;
     let sentimentScore = 0.5;
     if (total > 0) {
       sentimentScore = positiveCount / total;
     }
 
-    const sentiment = this.getSentimentLabel(sentimentScore);
+    const sentiment = total === 0 ? "neutral" : this.getSentimentLabel(sentimentScore);
     const confidence = Math.min(0.90, (total * 0.18) + 0.35);
 
     return {
@@ -479,12 +496,12 @@ export class SentimentAnalysisService {
     // Detect language ONCE on the full text before splitting
     const isTagalogText = this.isTagalog(text);
     
-    // Split by common punctuation and conjunctions that indicate a shift in thought
-    const splitRegex = /[.,!?;\n]+|\b(but|and|however|although|whereas|though|while|pero|kaso|subalit|ngunit|datapwat|habang|at)\b/gi;
+    // Split by common punctuation and EN/TL/Taglish conjunctions that indicate a shift in thought
+    const splitRegex = /[.,!?;\n]+|\b(but|and|however|although|whereas|though|while|yet|pero|kaso|subalit|ngunit|datapwat|habang|at)\b/gi;
     const rawPhrases = text.split(splitRegex);
     
     const phrases = [];
-    const skipWords = ['but', 'and', 'however', 'although', 'whereas', 'though', 'while', 'pero', 'kaso', 'subalit', 'ngunit', 'datapwat', 'habang', 'at'];
+    const skipWords = ['but', 'and', 'however', 'although', 'whereas', 'though', 'while', 'yet', 'pero', 'kaso', 'subalit', 'ngunit', 'datapwat', 'habang', 'at'];
 
     for (let p of rawPhrases) {
       if (!p || p.trim().length < 3) continue;
@@ -492,8 +509,9 @@ export class SentimentAnalysisService {
       const phraseText = p.trim();
       if (skipWords.includes(phraseText.toLowerCase())) continue;
       
-      // Pass language detection result so short phrases still get analyzed correctly
-      const analysis = await this.analyzeSentiment(phraseText, isTagalogText);
+      // Use unified EN+TL+Taglish analyzer for every phrase so mixed comments
+      // (e.g. "Bad service but very accommodating", "Maganda pero mabagal") split accurately
+      const analysis = this.analyzeSentimentTagalog(phraseText);
       
       phrases.push({
         phrase: phraseText,
