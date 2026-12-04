@@ -1,47 +1,91 @@
 import cron from 'node-cron';
 import { Op } from 'sequelize';
-import { Booking, Guest } from '../models/index.js';
+import { Booking, Guest, Room, RoomType, Notification } from '../models/index.js';
 import { emailService } from '../services/emailService.js';
 
 /**
- * Immediately auto-cancels no-show bookings and auto-checks-out overdue stays.
- * Called at startup and by the midnight cron job.
+ * Returns current date ('YYYY-MM-DD') and hour (0-23) in Asia/Manila (UTC+8).
+ */
+function getManilaNow() {
+  const manila = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  return {
+    today: manila.toISOString().slice(0, 10),
+    hour: manila.getUTCHours()
+  };
+}
+
+/**
+ * Immediately auto-cancels no-show bookings (2:00 PM Manila on check-in date)
+ * and auto-checks-out overdue stays (12:00 PM Manila on check-out date).
  */
 export async function runAutoStatusUpdate() {
-  const today = new Date().toISOString().split('T')[0]; // 'YYYY-MM-DD'
-  console.log(`[Cron] Running auto-status update for ${today}...`);
+  const { today, hour } = getManilaNow();
+  console.log(`[Cron] Running auto-status update for ${today} (Manila hour: ${hour})...`);
 
   try {
-    // 1. Auto-cancel: pending or confirmed bookings whose checkIn date is in the past
-    const [cancelledCount] = await Booking.update(
-      {
-        status: 'cancelled',
-        cancellationReason: 'Automatically cancelled: guest did not check in by the scheduled date.'
+    // 1. Auto-cancel: pending or confirmed bookings not checked in by 2:00 PM (14:00) on checkIn date
+    //    For cottages (9:00 AM - 10:00 PM), only auto-cancel once checkIn date has passed (< today).
+    const noShowCandidates = await Booking.findAll({
+      where: {
+        status: { [Op.in]: ['pending', 'confirmed'] },
+        checkIn: { [Op.lte]: today }
       },
-      {
-        where: {
-          status: { [Op.in]: ['pending', 'confirmed'] },
-          checkIn: { [Op.lt]: today }
-        }
+      include: [{ model: Room, include: [RoomType] }]
+    });
+
+    let cancelledCount = 0;
+    for (const booking of noShowCandidates) {
+      const isCottage = booking.Room?.RoomType?.category === 'cottage';
+      const isPastDate = booking.checkIn < today;
+      const isRoomPast2PM = !isCottage && booking.checkIn === today && hour >= 14;
+
+      if (isPastDate || isRoomPast2PM) {
+        const reason = isRoomPast2PM
+          ? 'Automatically cancelled: guest did not check in by 2:00 PM on the scheduled check-in date.'
+          : 'Automatically cancelled: guest did not check in by the scheduled date.';
+        await booking.update({ status: 'cancelled', cancellationReason: reason });
+        await Notification.create({
+          bookingId: booking.id,
+          type: 'cancelled',
+          message: `Booking #${booking.id} was automatically cancelled (${reason})`
+        });
+        cancelledCount++;
       }
-    );
+    }
     if (cancelledCount > 0) {
       console.log(`[Cron] Auto-cancelled ${cancelledCount} no-show booking(s).`);
     }
 
-    // 2. Auto-complete: checked_in bookings whose checkOut date has passed
-    const [completedCount] = await Booking.update(
-      { status: 'checked_out' },
-      {
-        where: {
-          status: 'checked_in',
-          [Op.or]: [
-            { checkOut: { [Op.lte]: today }, earlyCheckoutDate: null },
-            { earlyCheckoutDate: { [Op.lte]: today } }
-          ]
-        }
+    // 2. Auto-complete: checked_in bookings at 12:00 PM (noon) on check-out date
+    //    For cottages, only auto-complete once checkOut date has passed (< today).
+    const checkoutCandidates = await Booking.findAll({
+      where: {
+        status: 'checked_in',
+        [Op.or]: [
+          { checkOut: { [Op.lte]: today }, earlyCheckoutDate: null },
+          { earlyCheckoutDate: { [Op.lte]: today } }
+        ]
+      },
+      include: [{ model: Room, include: [RoomType] }]
+    });
+
+    let completedCount = 0;
+    for (const booking of checkoutCandidates) {
+      const isCottage = booking.Room?.RoomType?.category === 'cottage';
+      const effectiveOut = booking.earlyCheckoutDate || booking.checkOut;
+      const isPastDate = effectiveOut < today;
+      const isRoomPastNoon = !isCottage && effectiveOut === today && hour >= 12;
+
+      if (isPastDate || isRoomPastNoon) {
+        await booking.update({ status: 'checked_out' });
+        await Notification.create({
+          bookingId: booking.id,
+          type: 'checked_out',
+          message: `Booking #${booking.id} was automatically checked out at 12:00 PM.`
+        });
+        completedCount++;
       }
-    );
+    }
     if (completedCount > 0) {
       console.log(`[Cron] Auto-checked-out ${completedCount} overdue booking(s).`);
     }
@@ -75,12 +119,12 @@ export async function runAutoStatusUpdate() {
 export const initCronJobs = () => {
   console.log('[Cron] Initializing scheduled jobs...');
 
-  // ── Run immediately at startup to catch any bookings that passed their checkout
-  //    date while the server was down ──
+  // ── Run immediately at startup to catch any bookings that passed their cutoff
+  //    while the server was down ──
   runAutoStatusUpdate();
 
-  // Check every 30 minutes for unpaid bookings past their payment deadline
-  cron.schedule('*/30 * * * *', () => {
+  // Check every 5 minutes for 12:00 PM checkouts, 2:00 PM no-shows, and unpaid deadlines
+  cron.schedule('*/5 * * * *', () => {
     runAutoStatusUpdate();
   });
 
