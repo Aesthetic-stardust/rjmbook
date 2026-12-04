@@ -454,7 +454,7 @@
       guestFields.classList.add('hidden'); return;
     }
     data.available.forEach(r => {
-      const days         = Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000);
+      const days         = Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
       const baseTotal    = (parseFloat(r.RoomType?.basePricePerNight || 0) * days).toFixed(2);
       const poolIncluded = r.RoomType?.poolFeesIncluded !== false;
       const el = document.createElement('label');

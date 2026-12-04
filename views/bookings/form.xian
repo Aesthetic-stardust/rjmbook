@@ -551,7 +551,7 @@
 
         data.available.forEach(r => {
           const basePrice    = parseFloat(r.RoomType?.basePricePerNight || 0);
-          const days         = Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000);
+          const days         = Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
           const poolIncluded = r.RoomType?.poolFeesIncluded !== false;
           const baseTotal    = (basePrice * days).toFixed(2);
           const poolBadge    = poolIncluded
@@ -655,9 +655,18 @@
     // Rooms: trigger when check-out is set (both dates present), or when room type combo changes
     document.getElementById('roomCheckIn').addEventListener('change', async () => {
       const checkIn  = document.getElementById('roomCheckIn').value;
-      const checkOut = document.getElementById('roomCheckOut').value;
-      // Update min for check-out
-      if (checkIn) document.getElementById('roomCheckOut').setAttribute('min', checkIn);
+      const outEl    = document.getElementById('roomCheckOut');
+      // For rooms (Check-in 2:00 PM / Check-out 12:00 PM), default/min check-out is next day
+      if (checkIn) {
+        const nextDay = new Date(checkIn + 'T00:00:00');
+        nextDay.setDate(nextDay.getDate() + 1);
+        const nextDayStr = nextDay.toISOString().split('T')[0];
+        outEl.setAttribute('min', nextDayStr);
+        if (!outEl.value || outEl.value <= checkIn) {
+          outEl.value = nextDayStr;
+        }
+      }
+      const checkOut = outEl.value;
       await refreshRoomTypeCombo(checkIn, checkOut);
       if (checkIn && checkOut) scheduleRoomSearch();
     });

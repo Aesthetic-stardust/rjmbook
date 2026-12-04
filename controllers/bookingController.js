@@ -263,8 +263,8 @@ export async function createBooking(req, res) {
       }
     }
 
-    // Calculate total for number of days (24-hour periods)
-    const days = Math.ceil((new Date(cOut) - new Date(cIn)) / (24 * 60 * 60 * 1000));
+    // Calculate total for number of days (minimum 1 day/night)
+    const days = Math.max(1, Math.ceil((new Date(cOut) - new Date(cIn)) / (24 * 60 * 60 * 1000)));
 
     // Calculate total amount based on room type and rate selection
     let totalAmount = 0;
@@ -307,7 +307,7 @@ export async function createBooking(req, res) {
 
     if (room.RoomType?.category === 'cottage') {
       roomNotes = "⚠️ COTTAGE PRICING: Booking does NOT include entrance fee.\n";
-      roomNotes += `• Flat 24-hour rate: ₱${room.RoomType?.basePricePerNight}\n`;
+      roomNotes += `• Flat rate (9:00 AM – 10:00 PM): ₱${room.RoomType?.basePricePerNight}\n`;
       roomNotes += "• Entrance fees must be arranged separately.";
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
