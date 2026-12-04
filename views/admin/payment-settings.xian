@@ -88,7 +88,7 @@
     </header>
 
     <div class="flex-1 overflow-auto p-6" style="background:#f8fafc;">
-      <div class="max-w-2xl mx-auto">
+      <div class="max-w-6xl mx-auto">
 
         {{#if saved}}
         <div class="alert alert-success mb-6 animate-fade-in-up">
@@ -106,8 +106,12 @@
           </div>
         </div>
 
-        <!-- Policy selector card -->
-        <form method="POST" action="/admin/payment-settings" enctype="multipart/form-data" id="payment-settings-form">
+        <!-- Two Side-by-Side Panels -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+        <!-- Panel 1: Down Payment Requirement -->
+        <form method="POST" action="/admin/payment-settings" id="payment-policy-form">
+          <input type="hidden" name="section" value="policy" />
           <div class="card p-7 animate-fade-in-up">
             <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-2">
               <i class="fa-solid fa-sliders text-teal-500"></i> Down Payment Requirement
@@ -220,10 +224,17 @@
                 {{else}}Currently: guests pay the full amount via GCash / Maya QR. No balance at check-in.{{/if}}
               </span>
             </div>
-          </div>
 
-          <!-- Manual GCash / Maya QR Setup -->
-          <div class="card p-7 mt-6 animate-fade-in-up">
+            <button type="submit" class="btn btn-primary w-full btn-lg mt-6">
+              <i class="fa-solid fa-floppy-disk"></i> Save Down Payment Policy
+            </button>
+          </div>
+        </form>
+
+          <!-- Panel 2: Manual GCash / Maya QR Setup -->
+          <form method="POST" action="/admin/payment-settings" enctype="multipart/form-data" id="payment-qr-form">
+            <input type="hidden" name="section" value="qr" />
+            <div class="card p-7 animate-fade-in-up">
             <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-2">
               <i class="fa-solid fa-qrcode text-teal-500"></i> Manual GCash &amp; Maya QR Payment Setup
             </h3>
@@ -305,10 +316,12 @@
             </div>
 
             <button type="submit" class="btn btn-primary w-full btn-lg mt-6">
-              <i class="fa-solid fa-floppy-disk"></i> Save Payment Policy &amp; QR Setup
+              <i class="fa-solid fa-floppy-disk"></i> Save QR &amp; Time Limit
             </button>
           </div>
         </form>
+
+        </div>
 
       </div>
     </div>

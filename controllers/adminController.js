@@ -369,33 +369,38 @@ export async function getPaymentSettings(req, res) {
 
 export async function updatePaymentSettings(req, res) {
   try {
-    const pct = parseInt(req.body.downPaymentPercent, 10);
-    if (![0, 5, 50, 100].includes(pct)) {
-      return res.status(400).send("Invalid percentage. Must be 0, 5, 50, or 100.");
+    const section = req.body.section || "all";
+    const updateData = {};
+
+    if (section === "policy" || section === "all") {
+      const pct = parseInt(req.body.downPaymentPercent, 10);
+      if (![0, 5, 50, 100].includes(pct)) {
+        return res.status(400).send("Invalid percentage. Must be 0, 5, 50, or 100.");
+      }
+      updateData.downPaymentPercent = pct;
     }
 
-    const timeoutRaw = parseInt(req.body.paymentTimeoutHours, 10);
-    const paymentTimeoutHours = (!isNaN(timeoutRaw) && timeoutRaw >= 1 && timeoutRaw <= 72) ? timeoutRaw : 6;
+    if (section === "qr" || section === "all") {
+      const timeoutRaw = parseInt(req.body.paymentTimeoutHours, 10);
+      const paymentTimeoutHours = (!isNaN(timeoutRaw) && timeoutRaw >= 1 && timeoutRaw <= 72) ? timeoutRaw : 6;
 
-    const updateData = {
-      downPaymentPercent: pct,
-      gcashName: (req.body.gcashName || "").trim() || null,
-      gcashNumber: (req.body.gcashNumber || "").trim() || null,
-      mayaName: (req.body.mayaName || "").trim() || null,
-      mayaNumber: (req.body.mayaNumber || "").trim() || null,
-      paymentTimeoutHours
-    };
+      updateData.gcashName = (req.body.gcashName || "").trim() || null;
+      updateData.gcashNumber = (req.body.gcashNumber || "").trim() || null;
+      updateData.mayaName = (req.body.mayaName || "").trim() || null;
+      updateData.mayaNumber = (req.body.mayaNumber || "").trim() || null;
+      updateData.paymentTimeoutHours = paymentTimeoutHours;
 
-    if (req.files?.gcashQrImage?.[0]) {
-      updateData.gcashQrImage = `/uploads/qr/${req.files.gcashQrImage[0].filename}`;
-    } else if (req.body.removeGcashQr === "1") {
-      updateData.gcashQrImage = null;
-    }
+      if (req.files?.gcashQrImage?.[0]) {
+        updateData.gcashQrImage = `/uploads/qr/${req.files.gcashQrImage[0].filename}`;
+      } else if (req.body.removeGcashQr === "1") {
+        updateData.gcashQrImage = null;
+      }
 
-    if (req.files?.mayaQrImage?.[0]) {
-      updateData.mayaQrImage = `/uploads/qr/${req.files.mayaQrImage[0].filename}`;
-    } else if (req.body.removeMayaQr === "1") {
-      updateData.mayaQrImage = null;
+      if (req.files?.mayaQrImage?.[0]) {
+        updateData.mayaQrImage = `/uploads/qr/${req.files.mayaQrImage[0].filename}`;
+      } else if (req.body.removeMayaQr === "1") {
+        updateData.mayaQrImage = null;
+      }
     }
 
     await PaymentSetting.update(updateData, { where: { id: 1 } });
