@@ -337,6 +337,79 @@
   </main>
 </div>
 
+<!-- Payment Verification Modal -->
+<div id="verifyPaymentModal"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(15,23,42,.55); backdrop-filter: blur(4px);">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 animate-fade-in-up">
+    <!-- Modal Header -->
+    <div id="vpModalHeader" class="px-6 py-5 border-b border-gray-100 flex items-start gap-4">
+      <div id="vpModalIconWrap" class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-600">
+        <i id="vpModalIcon" class="fa-solid fa-circle-check text-lg"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 id="vpModalTitle" class="text-base font-bold text-gray-900">Approve Payment &amp; Confirm</h3>
+        <p id="vpModalSubtitle" class="text-xs text-gray-500 mt-1 leading-relaxed">
+          Have you verified the exact amount and reference number in your GCash/Maya app?
+        </p>
+      </div>
+      <button type="button" onclick="closeVerifyModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="px-6 py-4 space-y-4">
+      <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Booking</span>
+          <span class="font-bold text-gray-800">#{{booking.id}}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Payment Method</span>
+          <span class="font-semibold text-gray-800">{{#if booking.paymentMethod}}{{booking.paymentMethod}}{{else}}GCash / Maya{{/if}}</span>
+        </div>
+        {{#if booking.paymentReference}}
+        <div class="flex items-center justify-between">
+          <span class="text-gray-500">Reference No.</span>
+          <span class="font-mono font-semibold text-gray-800">{{booking.paymentReference}}</span>
+        </div>
+        {{/if}}
+        <div class="flex items-center justify-between pt-1 border-t border-slate-200">
+          <span class="text-gray-500">Total Amount</span>
+          <span class="font-bold text-teal-700 text-sm">₱{{booking.totalAmount}}</span>
+        </div>
+      </div>
+
+      <div id="vpReasonWrap" class="hidden">
+        <label for="vpReasonInput" class="block text-xs font-semibold text-gray-600 mb-1.5">
+          Rejection Reason <span class="font-normal text-gray-400">(optional)</span>
+        </label>
+        <textarea id="vpReasonInput" rows="3"
+                  placeholder="e.g., Reference number does not match or amount is incomplete..."
+                  class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-red-400 focus:bg-white transition"></textarea>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2.5">
+      <button type="button" onclick="closeVerifyModal()"
+              class="px-4 py-2.5 rounded-xl text-xs font-semibold text-gray-600 bg-white border border-gray-200 hover:bg-gray-100 transition-colors cursor-pointer">
+        Cancel
+      </button>
+      <button type="button" id="vpConfirmBtn" onclick="submitVerifyPayment()"
+              class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+              style="background: linear-gradient(135deg,#059669,#0d9488);">
+        <i class="fa-solid fa-check text-xs"></i>
+        <span id="vpConfirmText">Approve &amp; Mark Paid</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="vpToast" class="hidden fixed top-5 right-5 z-[60] max-w-sm w-full px-4 py-3.5 rounded-xl shadow-xl border flex items-center gap-3 text-sm font-medium transition-all"></div>
+
 <script>
 (function () {
   const toggle  = document.getElementById('sidebar-toggle');
@@ -351,13 +424,71 @@
   // confirmAdminLogout is defined in footer.xian
 })();
 
-async function verifyPayment(action) {
-  let reason = '';
+let pendingVerifyAction = null;
+
+function showVerifyToast(message, type) {
+  const toast = document.getElementById('vpToast');
+  if (!toast) return;
+  const isError = type === 'error';
+  toast.className = 'fixed top-5 right-5 z-[60] max-w-sm w-full px-4 py-3.5 rounded-xl shadow-xl border flex items-center gap-3 text-sm font-medium ' +
+    (isError ? 'bg-red-50 border-red-200 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800');
+  toast.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-exclamation text-red-500' : 'fa-circle-check text-emerald-500'}"></i><span class="flex-1">${message}</span>`;
+  toast.classList.remove('hidden');
+  setTimeout(() => toast.classList.add('hidden'), 4000);
+}
+
+function verifyPayment(action) {
+  pendingVerifyAction = action;
+  const modal = document.getElementById('verifyPaymentModal');
+  const iconWrap = document.getElementById('vpModalIconWrap');
+  const icon = document.getElementById('vpModalIcon');
+  const title = document.getElementById('vpModalTitle');
+  const subtitle = document.getElementById('vpModalSubtitle');
+  const reasonWrap = document.getElementById('vpReasonWrap');
+  const reasonInput = document.getElementById('vpReasonInput');
+  const confirmBtn = document.getElementById('vpConfirmBtn');
+  const confirmText = document.getElementById('vpConfirmText');
+
+  if (reasonInput) reasonInput.value = '';
+
   if (action === 'reject') {
-    reason = prompt('Reason for rejecting this payment proof (optional):') || '';
+    iconWrap.className = 'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-red-100 text-red-600';
+    icon.className = 'fa-solid fa-triangle-exclamation text-lg';
+    title.textContent = 'Reject Payment Proof';
+    subtitle.textContent = 'The guest will be notified to re-submit a valid payment receipt.';
+    reasonWrap.classList.remove('hidden');
+    confirmBtn.style.background = 'linear-gradient(135deg,#dc2626,#ef4444)';
+    confirmBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i> <span id="vpConfirmText">Reject Proof</span>';
   } else {
-    if (!confirm('Have you verified the exact amount and reference number in your GCash/Maya app? Approve and confirm this booking?')) return;
+    iconWrap.className = 'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-600';
+    icon.className = 'fa-solid fa-circle-check text-lg';
+    title.textContent = 'Approve Payment & Confirm Booking';
+    subtitle.textContent = 'Have you verified the exact amount and reference number in your GCash/Maya app?';
+    reasonWrap.classList.add('hidden');
+    confirmBtn.style.background = 'linear-gradient(135deg,#059669,#0d9488)';
+    confirmBtn.innerHTML = '<i class="fa-solid fa-check text-xs"></i> <span id="vpConfirmText">Approve & Mark Paid</span>';
   }
+
+  confirmBtn.disabled = false;
+  modal.classList.remove('hidden');
+}
+
+function closeVerifyModal() {
+  const modal = document.getElementById('verifyPaymentModal');
+  if (modal) modal.classList.add('hidden');
+  pendingVerifyAction = null;
+}
+
+async function submitVerifyPayment() {
+  if (!pendingVerifyAction) return;
+  const action = pendingVerifyAction;
+  const reasonInput = document.getElementById('vpReasonInput');
+  const reason = action === 'reject' && reasonInput ? reasonInput.value.trim() : '';
+  const confirmBtn = document.getElementById('vpConfirmBtn');
+
+  confirmBtn.disabled = true;
+  confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i> Processing...';
+
   try {
     const res = await fetch('/bookings/{{booking.id}}/verify-payment', {
       method: 'POST',
@@ -366,13 +497,24 @@ async function verifyPayment(action) {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      window.location.reload();
+      closeVerifyModal();
+      showVerifyToast(action === 'reject' ? 'Payment proof rejected.' : 'Payment approved and booking confirmed!', 'success');
+      setTimeout(() => window.location.reload(), 600);
     } else {
-      alert(data.error || 'Failed to update payment status');
+      closeVerifyModal();
+      showVerifyToast(data.error || 'Failed to update payment status.', 'error');
     }
   } catch (err) {
-    alert('Error: ' + err.message);
+    closeVerifyModal();
+    showVerifyToast('Error: ' + err.message, 'error');
   }
 }
+
+document.getElementById('verifyPaymentModal')?.addEventListener('click', function (e) {
+  if (e.target === this) closeVerifyModal();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeVerifyModal();
+});
 </script>
 </body>
