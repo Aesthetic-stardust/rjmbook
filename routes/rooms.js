@@ -16,7 +16,8 @@ import {
   deleteRoomImage,
   getRoomUnits,
   addRoomUnit,
-  deleteRoomUnit
+  deleteRoomUnit,
+  toggleRoomUnitAvailability
 } from "../controllers/roomController.js";
 
 // Configure multer for file uploads
@@ -71,6 +72,7 @@ router.delete("/api/:id/images/:filename", isAdmin, deleteRoomImage);
 // Room unit management endpoints
 router.get("/api/:id/units", isAdmin, getRoomUnits);
 router.post("/api/:id/units", isAdmin, addRoomUnit);
+router.patch("/api/:id/units/:roomId/availability", isAdmin, toggleRoomUnitAvailability);
 router.delete("/api/:id/units/:roomId", isAdmin, deleteRoomUnit);
 
 export default router;
@@ -90,6 +92,7 @@ export function cottagesRouter() {
   // Cottage unit management endpoints
   cottagesRouter.get("/api/:id/units", isAdmin, getRoomUnits);
   cottagesRouter.post("/api/:id/units", isAdmin, addRoomUnit);
+  cottagesRouter.patch("/api/:id/units/:roomId/availability", isAdmin, toggleRoomUnitAvailability);
   cottagesRouter.delete("/api/:id/units/:roomId", isAdmin, deleteRoomUnit);
   
   return cottagesRouter;

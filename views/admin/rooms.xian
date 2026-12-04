@@ -154,14 +154,16 @@
                 <button onclick="openImageManagerModal({{this.id}}, '{{this.name}}')" class="btn btn-secondary w-full">
                   <i class="fa-solid fa-images mr-1"></i> Manage Images
                 </button>
-                {{#if this.isAvailable}}
-                <button onclick="openAvailabilityModal({{this.id}}, false, '{{this.name}}')" class="btn btn-danger w-full">
-                  <i class="fa-solid fa-eye-slash mr-1"></i> Mark Unavailable
-                </button>
-                {{else}}
-                <button onclick="toggleAvailability({{this.id}}, true, '{{this.name}}')" class="btn w-full text-white" style="background:#22c55e;">
-                  <i class="fa-solid fa-eye mr-1"></i> Mark Available
-                </button>
+                {{#if this.hideManageUnits}}
+                  {{#if this.isAvailable}}
+                  <button onclick="openAvailabilityModal({{this.id}}, false, '{{this.name}}')" class="btn btn-danger w-full">
+                    <i class="fa-solid fa-eye-slash mr-1"></i> Mark Unavailable
+                  </button>
+                  {{else}}
+                  <button onclick="toggleAvailability({{this.id}}, true, '{{this.name}}')" class="btn w-full text-white" style="background:#22c55e;">
+                    <i class="fa-solid fa-eye mr-1"></i> Mark Available
+                  </button>
+                  {{/if}}
                 {{/if}}
               </div>
             </div>
@@ -720,10 +722,12 @@
     // ── Manage Units ──
     let currentUnitsRoomTypeId = null;
     let currentUnitsRoomTypeName = null;
+    let unitsAvailabilityChanged = false;
 
     function openUnitsModal(id, name) {
       currentUnitsRoomTypeId = id;
       currentUnitsRoomTypeName = name;
+      unitsAvailabilityChanged = false;
       document.getElementById('unitsModalTitle').textContent = name;
       document.getElementById('unitsModal').classList.remove('hidden');
       document.getElementById('newUnitNumber').value = '';
@@ -735,6 +739,9 @@
     function closeUnitsModal() {
       document.getElementById('unitsModal').classList.add('hidden');
       currentUnitsRoomTypeId = null;
+      if (unitsAvailabilityChanged) {
+        window.location.reload();
+      }
     }
 
     async function loadUnits(roomTypeId) {
@@ -759,15 +766,27 @@
                 <i class="fa-solid fa-door-${unit.isAvailable ? 'open' : 'closed'} text-${unit.isAvailable ? 'green' : 'red'}-600 text-sm"></i>
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-bold text-gray-800 truncate">${unit.roomNumber}</p>
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-bold text-gray-800 truncate">${unit.roomNumber}</p>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${unit.isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                    ${unit.isAvailable ? 'Available' : 'Unavailable'}
+                  </span>
+                </div>
                 ${meta ? `<p class="text-xs text-gray-400">${meta}</p>` : ''}
               </div>
             </div>
-            <button onclick="deleteUnit(${roomTypeId}, ${unit.id}, '${unit.roomNumber.replace(/'/g, "\\'")}')"
-                    class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-500 transition-colors"
-                    title="Delete unit">
-              <i class="fa-solid fa-trash-can text-xs"></i>
-            </button>`;
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button onclick="toggleUnitAvailability(${roomTypeId}, ${unit.id}, ${!unit.isAvailable})"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors ${unit.isAvailable ? 'bg-red-500 hover:bg-red-600' : 'bg-green-600 hover:bg-green-700'}"
+                      title="${unit.isAvailable ? 'Mark Unavailable' : 'Mark Available'}">
+                <i class="fa-solid ${unit.isAvailable ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>${unit.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
+              </button>
+              <button onclick="deleteUnit(${roomTypeId}, ${unit.id}, '${unit.roomNumber.replace(/'/g, "\\'")}')"
+                      class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-500 transition-colors"
+                      title="Delete unit">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>`;
           list.appendChild(row);
         });
 
@@ -776,6 +795,26 @@
         badges.forEach(b => { if (b.dataset.unitsBadge == roomTypeId) b.textContent = data.units.length; });
       } catch (err) {
         list.innerHTML = `<p class="text-sm text-red-500 text-center py-4">Failed to load units.</p>`;
+      }
+    }
+
+    async function toggleUnitAvailability(roomTypeId, roomId, isAvailable) {
+      try {
+        const res = await fetch(`/rooms/api/${roomTypeId}/units/${roomId}/availability`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isAvailable })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Failed to update unit availability', 'error');
+          return;
+        }
+        unitsAvailabilityChanged = true;
+        showToast(isAvailable ? 'Unit marked as available' : 'Unit marked as unavailable', 'success');
+        await loadUnits(roomTypeId);
+      } catch (err) {
+        showToast('Error updating unit availability', 'error');
       }
     }
 

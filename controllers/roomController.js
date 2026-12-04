@@ -444,3 +444,34 @@ export async function deleteRoomUnit(req, res) {
     res.status(500).json({ error: err.message });
   }
 }
+
+/**
+ * Toggle availability of an individual Room unit and sync parent RoomType availability
+ */
+export async function toggleRoomUnitAvailability(req, res) {
+  try {
+    const { id, roomId } = req.params;
+    const { isAvailable } = req.body;
+
+    const room = await Room.findOne({ where: { id: roomId, roomTypeId: id } });
+    if (!room) {
+      return res.status(404).json({ error: "Room unit not found" });
+    }
+
+    room.isAvailable = Boolean(isAvailable);
+    await room.save();
+
+    // Sync parent RoomType availability based on whether any unit is available
+    const availableCount = await Room.count({ where: { roomTypeId: id, isAvailable: true } });
+    await RoomType.update({ isAvailable: availableCount > 0 }, { where: { id } });
+
+    res.json({
+      success: true,
+      unit: room.toJSON(),
+      roomTypeAvailable: availableCount > 0
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+}
