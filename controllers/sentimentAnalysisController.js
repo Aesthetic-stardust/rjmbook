@@ -25,28 +25,6 @@ export async function sentimentAnalysisDashboard(req, res) {
     // Convert Sequelize instances to plain objects for template rendering
     const feedbacks = feedbackInstances.map(f => f.toJSON());
 
-    // Calculate sentiment statistics
-    const totalFeedback = feedbacks.length;
-    const positiveCount = feedbacks.filter(f => f.sentiment === "positive").length;
-    const negativeCount = feedbacks.filter(f => f.sentiment === "negative").length;
-    const neutralCount = feedbacks.filter(f => f.sentiment === "neutral").length;
-
-    const sentimentStats = {
-      total: totalFeedback,
-      positive: {
-        count: positiveCount,
-        percentage: totalFeedback > 0 ? Math.round((positiveCount / totalFeedback) * 100) : 0
-      },
-      negative: {
-        count: negativeCount,
-        percentage: totalFeedback > 0 ? Math.round((negativeCount / totalFeedback) * 100) : 0
-      },
-      neutral: {
-        count: neutralCount,
-        percentage: totalFeedback > 0 ? Math.round((neutralCount / totalFeedback) * 100) : 0
-      }
-    };
-
     // Calculate average sentiment score
     const avgSentimentScore = feedbacks.length > 0
       ? (feedbacks.reduce((sum, f) => sum + f.sentimentScore, 0) / feedbacks.length).toFixed(3)
@@ -104,6 +82,23 @@ export async function sentimentAnalysisDashboard(req, res) {
     // Sort and limit
     topPositiveFeedback.sort((a, b) => b.sentimentScore - a.sentimentScore);
     topNegativeFeedback.sort((a, b) => a.sentimentScore - b.sentimentScore);
+
+    // Calculate sentiment statistics from phrase-level positive & negative entries
+    const positiveCount = topPositiveFeedback.length;
+    const negativeCount = topNegativeFeedback.length;
+    const totalFeedback = positiveCount + negativeCount;
+
+    const sentimentStats = {
+      total: totalFeedback,
+      positive: {
+        count: positiveCount,
+        percentage: totalFeedback > 0 ? Math.round((positiveCount / totalFeedback) * 100) : 0
+      },
+      negative: {
+        count: negativeCount,
+        percentage: totalFeedback > 0 ? Math.round((negativeCount / totalFeedback) * 100) : 0
+      }
+    };
 
     // Get room-wise sentiment analysis
     const roomSentimentAnalysis = getRoomWiseSentiment(feedbacks);

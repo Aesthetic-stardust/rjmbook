@@ -125,11 +125,6 @@
       <div class="metric-label">Negative Reviews</div>
       <div class="metric-percentage">{{sentimentStats.negative.percentage}}%</div>
     </div>
-    <div class="metric-card sentiment-neutral">
-      <div class="metric-value">{{sentimentStats.neutral.count}}</div>
-      <div class="metric-label">Neutral Reviews</div>
-      <div class="metric-percentage">{{sentimentStats.neutral.percentage}}%</div>
-    </div>
     <div class="metric-card metric-rating">
       <div class="metric-value">{{overallRating}}</div>
       <div class="metric-label">Overall Rating</div>
