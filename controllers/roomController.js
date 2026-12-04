@@ -58,6 +58,7 @@ export async function adminRoomManagement(req, res) {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const roomTypesWithImages = roomTypes.map(roomType => {
       const roomData = roomType.toJSON();
+      roomData.hideManageUnits = /whole\s*resort|event\s*place|function\s*hall/i.test(roomType.name);
       const roomFolderName = roomType.name.toLowerCase().replace(/\s+/g, '');
       const roomImageDir = path.join(process.cwd(), "imgs", "rooms", roomFolderName);
       
@@ -94,6 +95,7 @@ export async function adminCottageManagement(req, res) {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const roomTypesWithImages = roomTypes.map(roomType => {
       const roomData = roomType.toJSON();
+      roomData.hideManageUnits = /whole\s*resort|event\s*place|function\s*hall/i.test(roomType.name);
       const roomFolderName = roomType.name.toLowerCase().replace(/\s+/g, '');
       const roomImageDir = path.join(process.cwd(), "imgs", "cottages", roomFolderName);
       

@@ -146,9 +146,11 @@
                 <button onclick="openEditModal({{this.id}}, '{{this.name}}', '{{this.description}}', {{this.basePricePerNight}}, {{this.maxGuests}})" class="btn btn-primary w-full">
                   <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Details
                 </button>
+                {{#unless this.hideManageUnits}}
                 <button onclick="openUnitsModal({{this.id}}, '{{this.name}}')" class="btn w-full text-white" style="background:#7c3aed;">
                   <i class="fa-solid fa-layer-group mr-1"></i> Manage Units <span class="ml-1 bg-white/20 rounded px-1.5 py-0.5 text-xs font-bold">{{#if this.Rooms}}{{this.Rooms.length}}{{else}}0{{/if}}</span>
                 </button>
+                {{/unless}}
                 <button onclick="openImageManagerModal({{this.id}}, '{{this.name}}')" class="btn btn-secondary w-full">
                   <i class="fa-solid fa-images mr-1"></i> Manage Images
                 </button>
