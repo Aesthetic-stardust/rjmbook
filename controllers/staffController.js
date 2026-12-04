@@ -89,6 +89,31 @@ export async function staffReservations(req, res) {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const statusFilter = req.query.status || 'all';
 
+    // ── Year / month filter params (default to current month on initial load) ──
+    const now = new Date();
+    const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
+    const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year, 10) || null);
+    const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month, 10) || null);
+
+    function buildDateWhere() {
+      if (!filterYear && !filterMonth) return {};
+      if (filterYear && filterMonth) {
+        const start = new Date(filterYear, filterMonth - 1, 1);
+        const end = new Date(filterYear, filterMonth, 0, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
+      if (filterYear) {
+        const start = new Date(filterYear, 0, 1);
+        const end = new Date(filterYear, 11, 31, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
+      const year = now.getFullYear();
+      const start = new Date(year, filterMonth - 1, 1);
+      const end = new Date(year, filterMonth, 0, 23, 59, 59);
+      return { checkIn: { [Op.between]: [start, end] } };
+    }
+    const dateWhere = buildDateWhere();
+
     // Get sort parameters from query
     const sortBy = req.query.sortBy || 'checkIn';
     const sortOrder = req.query.sortOrder || 'DESC';
@@ -108,8 +133,9 @@ export async function staffReservations(req, res) {
       cancelled:  { status: 'cancelled' },
       completed:  { status: { [Op.in]: ['checked_out', 'early_checkout'] } }
     };
-    const where = statusWhereMap[statusFilter] || {};
+    const where = { ...dateWhere, ...(statusWhereMap[statusFilter] || {}) };
 
+    const { fn, col } = await import("sequelize");
     const [
       totalBookings,
       confirmedCount,
@@ -117,14 +143,15 @@ export async function staffReservations(req, res) {
       cancelledCount,
       completedCount,
       checkedInCount,
-      { count: filteredTotal, rows: bookingRows }
+      { count: filteredTotal, rows: bookingRows },
+      minRow
     ] = await Promise.all([
-      Booking.count(),
-      Booking.count({ where: { status: 'confirmed' } }),
-      Booking.count({ where: { status: 'pending' } }),
-      Booking.count({ where: { status: 'cancelled' } }),
-      Booking.count({ where: { status: { [Op.in]: ['checked_out', 'early_checkout'] } } }),
-      Booking.count({ where: { status: 'checked_in' } }),
+      Booking.count({ where: dateWhere }),
+      Booking.count({ where: { ...dateWhere, status: 'confirmed' } }),
+      Booking.count({ where: { ...dateWhere, status: 'pending' } }),
+      Booking.count({ where: { ...dateWhere, status: 'cancelled' } }),
+      Booking.count({ where: { ...dateWhere, status: { [Op.in]: ['checked_out', 'early_checkout'] } } }),
+      Booking.count({ where: { ...dateWhere, status: 'checked_in' } }),
       Booking.findAndCountAll({
         where,
         order: [[sortField, validSortOrder]],
@@ -135,8 +162,12 @@ export async function staffReservations(req, res) {
           { model: Guest }
         ],
         distinct: true
-      })
+      }),
+      Booking.findOne({ attributes: [[fn('MIN', col('checkIn')), 'minDate']], raw: true })
     ]);
+
+    const minYear = minRow && minRow.minDate ? new Date(minRow.minDate).getFullYear() : now.getFullYear();
+    const years = Array.from({ length: now.getFullYear() - minYear + 1 }, (_, i) => minYear + i).reverse();
 
     const totalPages = Math.ceil(filteredTotal / PAGE_SIZE) || 1;
     const pagination = {
@@ -164,6 +195,9 @@ export async function staffReservations(req, res) {
       checkedInCount,
       pagination,
       statusFilter,
+      filterYear: filterYear || '',
+      filterMonth: filterMonth || '',
+      years,
       currentSort: { sortBy, sortOrder: validSortOrder }
     });
   } catch (err) {
