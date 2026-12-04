@@ -79,7 +79,8 @@ export async function showGuest(req, res) {
       .filter(b => b.status !== "cancelled")
       .reduce((sum, b) => sum + parseFloat(b.totalAmount || 0), 0);
 
-    res.render("guests/show", {
+    const isStaffView = req.baseUrl === "/staff" || req.session?.role === "staff";
+    res.render(isStaffView ? "staff/guest-show" : "guests/show", {
       title: `${guestJson.firstName} ${guestJson.lastName} — Guest History | RJMBook`,
       guest: guestJson,
       bookings,

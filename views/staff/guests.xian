@@ -112,7 +112,7 @@
                     {{this.firstName.[0]}}
                   </div>
                   <div>
-                    <a href="/guests/{{this.id}}"
+                    <a href="/staff/guests/{{this.id}}"
                        class="font-semibold text-indigo-700 hover:text-indigo-900 hover:underline text-sm inline-flex items-center gap-1.5 transition-colors"
                        title="View booking history &amp; receipts">
                       {{this.firstName}} {{this.lastName}}
