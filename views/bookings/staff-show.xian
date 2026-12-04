@@ -136,14 +136,20 @@
                 <div class="flex items-center gap-2 text-gray-500 text-sm">
                   <i class="fa-regular fa-calendar-check text-indigo-500 w-4 text-center"></i> Check-in
                 </div>
-                <p class="font-semibold text-gray-800 text-sm">{{booking.checkIn}}</p>
+                <p class="font-semibold text-gray-800 text-sm">
+                  {{booking.checkIn}}
+                  <span class="text-xs font-medium text-indigo-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}9:00 AM{{else}}2:00 PM{{/if}})</span>
+                </p>
               </div>
 
               <div class="flex items-center justify-between py-3 border-b border-gray-50">
                 <div class="flex items-center gap-2 text-gray-500 text-sm">
                   <i class="fa-regular fa-calendar-xmark text-indigo-500 w-4 text-center"></i> Check-out
                 </div>
-                <p class="font-semibold text-gray-800 text-sm">{{booking.checkOut}}</p>
+                <p class="font-semibold text-gray-800 text-sm">
+                  {{booking.checkOut}}
+                  <span class="text-xs font-medium text-indigo-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}10:00 PM{{else}}12:00 PM{{/if}})</span>
+                </p>
               </div>
 
               <div class="flex items-center justify-between py-3 border-b border-gray-50">
