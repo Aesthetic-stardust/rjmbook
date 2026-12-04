@@ -98,6 +98,7 @@
           <input type="hidden" name="sortBy"    value="{{currentSort.sortBy}}">
           <input type="hidden" name="sortOrder" value="{{currentSort.sortOrder}}">
           <input type="hidden" name="tab"       id="form-tab" value="{{activeTab}}">
+          <input type="hidden" name="status"    id="form-status" value="">
 
           <div class="flex flex-col gap-1">
             <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Year</label>
@@ -826,6 +827,12 @@
 
   // Attach event listeners when page loads
   document.addEventListener('DOMContentLoaded', function() {
+    // ── Restore status sub-filter from URL ──
+    const initialStatus = new URLSearchParams(window.location.search).get('status');
+    if (initialStatus && ['pending', 'confirmed', 'checked_in'].includes(initialStatus)) {
+      filterReservations(initialStatus);
+    }
+
     // ── Filter buttons ──
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.addEventListener('click', function() {
@@ -961,6 +968,19 @@
 
   // Filter reservations by status — only used on the Active tab sub-filter pills
   function filterReservations(status) {
+    // Persist active status sub-filter in URL & hidden form input so reloads/sorts don't reset to "All"
+    try {
+      const url = new URL(window.location.href);
+      if (status && status !== 'all') {
+        url.searchParams.set('status', status);
+      } else {
+        url.searchParams.delete('status');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch (_) {}
+    const formStatus = document.getElementById('form-status');
+    if (formStatus) formStatus.value = (status && status !== 'all') ? status : '';
+
     const restingStyles = {
       all:        { bg: null,            text: null,             extra: [] },
       pending:    { bg: 'bg-amber-100',  text: 'text-amber-800', extra: ['hover:bg-amber-200'] },
