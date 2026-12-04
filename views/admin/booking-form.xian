@@ -132,11 +132,11 @@
             </h3>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="label">Check-in</label>
+                <label class="label">Check-in (2:00 PM)</label>
                 <input type="date" id="roomCheckIn" class="input" />
               </div>
               <div>
-                <label class="label">Check-out</label>
+                <label class="label">Check-out (12:00 PM)</label>
                 <input type="date" id="roomCheckOut" class="input" />
               </div>
             </div>

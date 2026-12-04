@@ -35,7 +35,7 @@
       <div class="flex items-center justify-between mb-8 flex-wrap gap-3">
         <p class="text-sm text-gray-500 flex items-center gap-2">
           <i class="fa-solid fa-circle-info text-teal-500 text-xs"></i>
-          All rooms include a 24-hour stay period. Prices shown per room per night.
+          Check-in is 2:00 PM and check-out is 12:00 PM. Prices shown per room per night.
         </p>
         <a href="/bookings/book"
            class="btn btn-primary btn-sm inline-flex items-center gap-1.5">
@@ -176,7 +176,7 @@
         <div class="mb-6 p-4 rounded-xl" style="background:linear-gradient(135deg,#f0fdfa,#ecfeff);">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-xs text-teal-600 font-medium uppercase tracking-wider mb-1">24-Hour Stay Period</p>
+              <p class="text-xs text-teal-600 font-medium uppercase tracking-wider mb-1">Check-in: 2:00 PM · Check-out: 12:00 PM</p>
               <p id="modalPrice" class="text-3xl font-bold text-teal-700 font-display">₱1,800.00</p>
             </div>
             <div class="text-right">

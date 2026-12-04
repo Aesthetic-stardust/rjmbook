@@ -180,7 +180,7 @@
               </div>
               <div>
                 <span class="font-semibold text-gray-900 block text-sm">Rooms</span>
-                <p class="text-xs text-gray-500 mt-0.5">Multi-day stays (24-hour rates)</p>
+                <p class="text-xs text-gray-500 mt-0.5">Multi-day stays (Check-in: 2:00 PM · Check-out: 12:00 PM)</p>
               </div>
             </div>
           </label>
@@ -210,11 +210,11 @@
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
           <div>
-            <label class="label"><i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in</label>
+            <label class="label"><i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in (2:00 PM)</label>
             <input type="date" name="roomCheckIn" id="roomCheckIn" class="input" />
           </div>
           <div>
-            <label class="label"><i class="fa-solid fa-plane-departure text-teal-500 mr-1 text-xs"></i> Check-out</label>
+            <label class="label"><i class="fa-solid fa-plane-departure text-teal-500 mr-1 text-xs"></i> Check-out (12:00 PM)</label>
             <input type="date" name="roomCheckOut" id="roomCheckOut" class="input" />
           </div>
           <div>
