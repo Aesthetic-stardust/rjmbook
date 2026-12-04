@@ -329,30 +329,38 @@ export async function createBooking(req, res) {
     }
 
     // ── Payment policy ──────────────────────────────────────────────────────
-    // Walk-in / admin bookings: guest pays 100% in full on the spot.
+    // Walk-in / admin bookings:
+    //   - Same-day (checkIn <= today): 100% full payment on the spot, checked_in.
+    //   - Future date (checkIn > today): configured PaymentSetting advance %, confirmed.
     // Online guest bookings: read the global PaymentSetting to determine how
     // much (0%, 5%, 50%, or 100%) the customer must pay via QR right now.
     const isAdminOrStaff = req.session.role === 'admin' || req.session.role === 'staff';
     const manilaToday = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-    let downPct = 100;
-    let downAmount = totalAmount;
-    let initialPaymentStatus = isAdminOrStaff ? 'paid' : 'unpaid';
-    let initialStatus = isAdminOrStaff ? (cIn <= manilaToday ? 'checked_in' : 'confirmed') : 'pending';
+    const [setting] = await PaymentSetting.findOrCreate({
+      where: { id: 1 },
+      defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
+    });
+
+    let downPct = setting.downPaymentPercent;           // 0 | 5 | 50 | 100
+    let downAmount = parseFloat(((totalAmount * downPct) / 100).toFixed(2));
+    let initialPaymentStatus = 'unpaid';
+    let initialStatus = 'pending';
     let paymentDeadline = null;
 
-    if (!isAdminOrStaff) {
-      // Read global setting (fallback to 100% if row is missing)
-      const [setting] = await PaymentSetting.findOrCreate({
-        where: { id: 1 },
-        defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
-      });
-      downPct = setting.downPaymentPercent;           // 0 | 5 | 50 | 100
-      downAmount = parseFloat(((totalAmount * downPct) / 100).toFixed(2));
-      if (downPct > 0) {
-        const timeoutHours = setting.paymentTimeoutHours || 6;
-        paymentDeadline = new Date(Date.now() + timeoutHours * 3600 * 1000);
+    if (isAdminOrStaff) {
+      if (cIn <= manilaToday) {
+        downPct = 100;
+        downAmount = totalAmount;
+        initialPaymentStatus = 'paid';
+        initialStatus = 'checked_in';
+      } else {
+        initialPaymentStatus = downPct > 0 ? 'paid' : 'unpaid';
+        initialStatus = 'confirmed';
       }
+    } else if (downPct > 0) {
+      const timeoutHours = setting.paymentTimeoutHours || 6;
+      paymentDeadline = new Date(Date.now() + timeoutHours * 3600 * 1000);
     }
 
     const booking = await Booking.create({

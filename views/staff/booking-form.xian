@@ -237,9 +237,17 @@
               <div class="flex items-center justify-between">
                 <div>
                   <span class="text-sm font-bold text-gray-800">Total Amount</span>
-                  <p class="text-[11px] text-indigo-700 font-medium">Full Payment (100% on the spot)</p>
+                  <p class="text-[11px] text-indigo-700 font-medium" id="walkin-payment-mode-note">Full Payment (100% — Same-Day Walk-in)</p>
                 </div>
                 <span class="text-xl font-bold text-indigo-700 font-display" id="walkin-total-display">₱0.00</span>
+              </div>
+              <div id="walkin-advance-row" class="hidden mt-2.5 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-amber-700">
+                  <i class="fa-solid fa-percent mr-1"></i>Advance Payment ({{downPaymentPercent}}%): <strong id="walkin-down-display">₱0.00</strong>
+                </span>
+                <span class="text-gray-600" id="walkin-balance-wrap">
+                  Remaining Balance: <strong id="walkin-balance-display">₱0.00</strong>
+                </span>
               </div>
             </div>
 
@@ -542,6 +550,38 @@
     document.getElementById('walkin-base-display').textContent  = fmt(base);
     document.getElementById('walkin-extra-display').textContent = fmt(extra);
     document.getElementById('walkin-total-display').textContent = fmt(total);
+
+    const bookingType = document.querySelector('input[name="bookingType"]:checked')?.value || 'room';
+    const checkInVal  = bookingType === 'room'
+      ? document.getElementById('roomCheckIn')?.value
+      : document.getElementById('cottageCheckIn')?.value;
+    const manilaToday = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const isSameDay   = !checkInVal || checkInVal <= manilaToday;
+    const downPct     = {{downPaymentPercent}};
+
+    const modeNote   = document.getElementById('walkin-payment-mode-note');
+    const advanceRow = document.getElementById('walkin-advance-row');
+    const downEl     = document.getElementById('walkin-down-display');
+    const balWrap    = document.getElementById('walkin-balance-wrap');
+    const balEl      = document.getElementById('walkin-balance-display');
+
+    if (isSameDay) {
+      if (modeNote) modeNote.textContent = 'Full Payment (100% — Same-Day Walk-in)';
+      if (advanceRow) advanceRow.classList.add('hidden');
+    } else if (downPct > 0 && downPct < 100) {
+      if (modeNote) modeNote.textContent = `Advance Booking (${downPct}% Down Payment Required)`;
+      const downAmt = (total * downPct) / 100;
+      if (downEl) downEl.textContent = fmt(downAmt);
+      if (balEl) balEl.textContent = fmt(total - downAmt);
+      if (balWrap) balWrap.classList.remove('hidden');
+      if (advanceRow) advanceRow.classList.remove('hidden');
+    } else if (downPct === 100) {
+      if (modeNote) modeNote.textContent = 'Full Payment (100% Required)';
+      if (advanceRow) advanceRow.classList.add('hidden');
+    } else {
+      if (modeNote) modeNote.textContent = 'No Advance Payment (0% — Pay at Check-in)';
+      if (advanceRow) advanceRow.classList.add('hidden');
+    }
 
     summary.classList.remove('hidden');
   }
