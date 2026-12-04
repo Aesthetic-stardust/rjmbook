@@ -31,6 +31,7 @@ export function isAuthenticated(req, res, next) {
 
 // Admin only
 export function isAdmin(req, res, next) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   if (req.session && req.session.userId) {
     if (req.session.role === 'admin') return next();
     return forbidden(req, res);
@@ -40,6 +41,7 @@ export function isAdmin(req, res, next) {
 
 // Staff or Admin
 export function isStaff(req, res, next) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   if (req.session && req.session.userId) {
     if (req.session.role === 'staff' || req.session.role === 'admin') return next();
     return forbidden(req, res);
