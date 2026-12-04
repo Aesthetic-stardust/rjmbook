@@ -28,7 +28,7 @@ function filterRows(status) {
   rows.forEach(row => {
     const rowStatus = row.getAttribute('data-status');
     
-    if (status === 'all' || rowStatus === status) {
+    if (status === 'all' || rowStatus === status || (status === 'completed' && (rowStatus === 'checked_out' || rowStatus === 'early_checkout'))) {
       row.style.display = '';
     } else {
       row.style.display = 'none';
