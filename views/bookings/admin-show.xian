@@ -245,7 +245,7 @@
                 <p class="text-[11px] text-amber-700 mb-3"><i class="fa-solid fa-shield-halved mr-1"></i>Verify the exact amount and reference number in your GCash/Maya app before approving.</p>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" onclick="verifyPayment('approve')" class="btn btn-sm btn-primary">
-                    <i class="fa-solid fa-circle-check mr-1"></i> Approve &amp; Mark Paid
+                    <i class="fa-solid fa-circle-check mr-1"></i> Confirm Payment
                   </button>
                   <button type="button" onclick="verifyPayment('reject')" class="btn btn-sm btn-danger">
                     <i class="fa-solid fa-circle-xmark mr-1"></i> Reject Proof
@@ -348,7 +348,7 @@
         <i id="vpModalIcon" class="fa-solid fa-circle-check text-lg"></i>
       </div>
       <div class="flex-1 min-w-0">
-        <h3 id="vpModalTitle" class="text-base font-bold text-gray-900">Approve Payment &amp; Confirm</h3>
+        <h3 id="vpModalTitle" class="text-base font-bold text-gray-900">Confirm Payment</h3>
         <p id="vpModalSubtitle" class="text-xs text-gray-500 mt-1 leading-relaxed">
           Have you verified the exact amount and reference number in your GCash/Maya app?
         </p>
@@ -401,7 +401,7 @@
               class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white shadow-sm transition-all flex items-center gap-2 cursor-pointer"
               style="background: linear-gradient(135deg,#059669,#0d9488);">
         <i class="fa-solid fa-check text-xs"></i>
-        <span id="vpConfirmText">Approve &amp; Mark Paid</span>
+        <span id="vpConfirmText">Confirm Payment</span>
       </button>
     </div>
   </div>
@@ -462,11 +462,11 @@ function verifyPayment(action) {
   } else {
     iconWrap.className = 'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-100 text-emerald-600';
     icon.className = 'fa-solid fa-circle-check text-lg';
-    title.textContent = 'Approve Payment & Confirm Booking';
-    subtitle.textContent = 'Have you verified the exact amount and reference number in your GCash/Maya app?';
+    title.textContent = 'Confirm Payment';
+    subtitle.textContent = 'Have you verified the exact amount and reference number in your GCash/Maya app? This will mark the payment as Paid and notify the guest.';
     reasonWrap.classList.add('hidden');
     confirmBtn.style.background = 'linear-gradient(135deg,#059669,#0d9488)';
-    confirmBtn.innerHTML = '<i class="fa-solid fa-check text-xs"></i> <span id="vpConfirmText">Approve & Mark Paid</span>';
+    confirmBtn.innerHTML = '<i class="fa-solid fa-check text-xs"></i> <span id="vpConfirmText">Confirm Payment</span>';
   }
 
   confirmBtn.disabled = false;
@@ -498,7 +498,7 @@ async function submitVerifyPayment() {
     const data = await res.json();
     if (res.ok && data.success) {
       closeVerifyModal();
-      showVerifyToast(action === 'reject' ? 'Payment proof rejected.' : 'Payment approved and booking confirmed!', 'success');
+      showVerifyToast(action === 'reject' ? 'Payment proof rejected.' : 'Payment confirmed and guest notified!', 'success');
       setTimeout(() => window.location.reload(), 600);
     } else {
       closeVerifyModal();

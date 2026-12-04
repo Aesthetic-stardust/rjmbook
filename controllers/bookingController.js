@@ -606,7 +606,11 @@ export async function updateBooking(req, res) {
       }
     }
 
+    const hadPendingPaymentProof = status === 'confirmed' && booking.paymentStatus === 'for_verification';
     booking.status = status;
+    if (hadPendingPaymentProof) {
+      booking.paymentStatus = 'paid';
+    }
     if (cancellationReason) booking.cancellationReason = cancellationReason;
     if (earlyCheckoutDate) booking.earlyCheckoutDate = earlyCheckoutDate;
 
@@ -614,7 +618,9 @@ export async function updateBooking(req, res) {
 
     const statusMessages = {
       pending: `Your booking (ID: ${booking.id}) is pending approval`,
-      confirmed: `Your booking (ID: ${booking.id}) has been confirmed!`,
+      confirmed: hadPendingPaymentProof
+        ? `Your payment (${booking.paymentMethod || 'Online'} Ref: ${booking.paymentReference || 'N/A'}) for Booking #${booking.id} has been verified and your booking is confirmed!`
+        : `Your booking (ID: ${booking.id}) has been confirmed!`,
       checked_in: `You have checked in for booking (ID: ${booking.id})`,
       checked_out: earlyCheckoutDate ? `You have checked out early from booking (ID: ${booking.id}) on ${earlyCheckoutDate}` : `You have checked out from booking (ID: ${booking.id})`,
       cancelled: `Your booking (ID: ${booking.id}) has been cancelled. Reason: ${cancellationReason || 'No reason provided'}`
@@ -1119,8 +1125,9 @@ export async function verifyBookingPayment(req, res) {
     if (!booking) return res.status(404).json({ success: false, error: "Booking not found" });
 
     if (action === 'approve') {
+      const wasPending = booking.status === 'pending';
       booking.paymentStatus = 'paid';
-      if (booking.status === 'pending') {
+      if (wasPending) {
         booking.status = 'confirmed';
       }
       await booking.save();
@@ -1128,7 +1135,9 @@ export async function verifyBookingPayment(req, res) {
       await Notification.create({
         bookingId: booking.id,
         type: 'confirmed',
-        message: `Your payment (${booking.paymentMethod || 'Manual'} Ref: ${booking.paymentReference || 'N/A'}) for Booking #${booking.id} has been verified and your booking is confirmed!`
+        message: wasPending
+          ? `Your payment (${booking.paymentMethod || 'Online'} Ref: ${booking.paymentReference || 'N/A'}) for Booking #${booking.id} has been verified and your booking is confirmed!`
+          : `Your payment (${booking.paymentMethod || 'Online'} Ref: ${booking.paymentReference || 'N/A'}) for Booking #${booking.id} has been verified and confirmed!`
       });
 
       if (booking.Guest?.email) {
