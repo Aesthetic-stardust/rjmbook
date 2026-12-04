@@ -187,21 +187,21 @@
             </h3>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="label">First Name</label>
-                <input type="text" name="firstName" placeholder="Juan" class="input" />
+                <label class="label">First Name <span class="text-red-500">*</span></label>
+                <input type="text" name="firstName" placeholder="Joseph" required class="input" />
               </div>
               <div>
-                <label class="label">Last Name</label>
-                <input type="text" name="lastName" placeholder="dela Cruz" class="input" />
+                <label class="label">Last Name <span class="text-red-500">*</span></label>
+                <input type="text" name="lastName" placeholder="Maralit" required class="input" />
               </div>
             </div>
             <div>
-              <label class="label">Email</label>
-              <input type="email" name="email" placeholder="guest@email.com" class="input" />
+              <label class="label">Email <span class="text-red-500">*</span></label>
+              <input type="email" name="email" placeholder="guest@gmail.com" required class="input" />
             </div>
             <div>
-              <label class="label">Phone</label>
-              <input type="tel" name="phone" placeholder="+63 9XX XXX XXXX" class="input" />
+              <label class="label">Phone <span class="text-red-500">*</span></label>
+              <input type="tel" name="phone" placeholder="+63 9XX XXX XXXX" required class="input" />
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
@@ -614,6 +614,10 @@
       checkIn = checkOut = document.getElementById('cottageCheckIn').value;
     }
     const form = e.target;
+    if (!form.firstName.value.trim() || !form.lastName.value.trim() || !form.email.value.trim() || !form.phone.value.trim()) {
+      showToast('Please fill in all required guest details (First Name, Last Name, Email, and Phone).', 'warning');
+      return;
+    }
     const body = {
       roomId: radio.value, checkIn, checkOut,
       firstName: form.firstName.value, lastName: form.lastName.value,

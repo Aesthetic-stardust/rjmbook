@@ -294,28 +294,28 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="label"><i class="fa-solid fa-id-card text-teal-500 mr-1 text-xs"></i> First Name</label>
-            <input type="text" name="firstName" value="{{firstName}}" placeholder="John" readonly
+            <label class="label"><i class="fa-solid fa-id-card text-teal-500 mr-1 text-xs"></i> First Name <span class="text-red-500">*</span></label>
+            <input type="text" name="firstName" value="{{firstName}}" placeholder="John" readonly required
                    class="input bg-gray-50 cursor-not-allowed" />
           </div>
           <div>
-            <label class="label"><i class="fa-solid fa-id-card text-teal-500 mr-1 text-xs"></i> Last Name</label>
-            <input type="text" name="lastName" value="{{lastName}}" placeholder="Doe" readonly
+            <label class="label"><i class="fa-solid fa-id-card text-teal-500 mr-1 text-xs"></i> Last Name <span class="text-red-500">*</span></label>
+            <input type="text" name="lastName" value="{{lastName}}" placeholder="Doe" readonly required
                    class="input bg-gray-50 cursor-not-allowed" />
           </div>
         </div>
 
         <div class="mb-4">
-          <label class="label"><i class="fa-solid fa-envelope text-teal-500 mr-1 text-xs"></i> Email</label>
-          <input type="email" name="email" value="{{email}}" placeholder="john@example.com" readonly
+          <label class="label"><i class="fa-solid fa-envelope text-teal-500 mr-1 text-xs"></i> Email <span class="text-red-500">*</span></label>
+          <input type="email" name="email" value="{{email}}" placeholder="john@gmail.com" readonly required
                  class="input bg-gray-50 cursor-not-allowed" />
         </div>
 
         <div class="mb-4">
-          <label class="label"><i class="fa-solid fa-phone text-teal-500 mr-1 text-xs"></i> Phone Number</label>
+          <label class="label"><i class="fa-solid fa-phone text-teal-500 mr-1 text-xs"></i> Phone Number <span class="text-red-500">*</span></label>
           <div class="relative">
             <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none"></i>
-            <input type="tel" name="phone" placeholder="+63 9XX XXX XXXX"
+            <input type="tel" name="phone" placeholder="+63 9XX XXX XXXX" required
                    class="input pl-10" />
           </div>
         </div>
@@ -769,10 +769,14 @@
       } else {
         checkIn = checkOut = document.getElementById('cottageCheckIn').value;
       }
-      const firstName       = form.firstName.value;
-      const lastName        = form.lastName.value;
-      const email           = form.email.value;
-      const phone           = form.phone.value || '';
+      const firstName       = form.firstName.value.trim();
+      const lastName        = form.lastName.value.trim();
+      const email           = form.email.value.trim();
+      const phone           = (form.phone.value || '').trim();
+      if (!firstName || !lastName || !email || !phone) {
+        showToast('Please fill in all required personal details (name, email, and phone number).', 'warning');
+        return;
+      }
       const adults          = form.adults.value || '1';
       const children        = form.children?.value || '0';
       const specialRequests = form.specialRequests.value || '';

@@ -186,42 +186,50 @@ export async function createBooking(req, res) {
     // If no guestId provided, create/use guest
     if (!resolvedGuestId) {
       // Check if this is a walk-in booking (staff/admin creating on behalf of guest)
-      // Walk-in bookings have firstName, lastName from form input
-      const isWalkIn = firstName && lastName && email && (req.session.role === 'admin' || req.session.role === 'staff');
+      const isWalkIn = req.session.role === 'admin' || req.session.role === 'staff';
 
       if (isWalkIn) {
+        if (!firstName?.trim() || !lastName?.trim() || !email?.trim() || !phone?.trim()) {
+          return res.status(400).json({ error: "First name, last name, email, and phone number are required." });
+        }
         // Walk-in booking: create new guest with form data
-        const existingGuest = await Guest.findOne({ where: { email } });
+        const existingGuest = await Guest.findOne({ where: { email: email.trim() } });
 
         if (existingGuest) {
-          // Use existing guest record
+          if (!existingGuest.phone && phone?.trim()) {
+            existingGuest.phone = phone.trim();
+            await existingGuest.save();
+          }
           resolvedGuestId = existingGuest.id;
         } else {
           // Create new guest record (no userId since it's a walk-in)
           const newGuest = await Guest.create({
-            firstName: firstName || "Guest",
-            lastName: lastName || "",
-            email: email || null,
-            phone: phone || null,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
             userId: null
           });
           resolvedGuestId = newGuest.id;
         }
       } else {
+        if (!phone?.trim()) {
+          return res.status(400).json({ error: "Phone number is required." });
+        }
         // Regular guest booking: use logged-in user's information
         let guest = await Guest.findOne({ where: { email: userEmail } });
 
         if (guest) {
-          if (!guest.userId) {
-            guest.userId = userId;
-            await guest.save();
-          }
+          let changed = false;
+          if (!guest.userId) { guest.userId = userId; changed = true; }
+          if (phone?.trim() && !guest.phone) { guest.phone = phone.trim(); changed = true; }
+          if (changed) await guest.save();
         } else {
           guest = await Guest.create({
-            firstName: userName?.split(' ')[0] || firstName || "Guest",
-            lastName: userName?.split(' ').slice(1).join(' ') || lastName || "",
+            firstName: userName?.split(' ')[0] || firstName?.trim() || "Guest",
+            lastName: userName?.split(' ').slice(1).join(' ') || lastName?.trim() || "",
             email: userEmail,
-            phone: phone || null,
+            phone: phone.trim(),
             userId: userId
           });
         }
