@@ -9,5 +9,6 @@ export const Room = sequelize.define("Room", {
   roomTypeId: { type: DataTypes.INTEGER, allowNull: false },
   floor: { type: DataTypes.INTEGER },
   viewType: { type: DataTypes.STRING(50) },
-  isAvailable: { type: DataTypes.BOOLEAN, defaultValue: true }
+  isAvailable: { type: DataTypes.BOOLEAN, defaultValue: true },
+  unavailableReason: { type: DataTypes.STRING(255) }
 });

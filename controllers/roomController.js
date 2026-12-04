@@ -451,19 +451,31 @@ export async function deleteRoomUnit(req, res) {
 export async function toggleRoomUnitAvailability(req, res) {
   try {
     const { id, roomId } = req.params;
-    const { isAvailable } = req.body;
+    const { isAvailable, unavailableReason } = req.body;
 
     const room = await Room.findOne({ where: { id: roomId, roomTypeId: id } });
     if (!room) {
       return res.status(404).json({ error: "Room unit not found" });
     }
 
-    room.isAvailable = Boolean(isAvailable);
+    const nextAvailable = Boolean(isAvailable);
+    if (!nextAvailable && (!unavailableReason || !String(unavailableReason).trim())) {
+      return res.status(400).json({ error: "Reason for unavailability is required" });
+    }
+
+    room.isAvailable = nextAvailable;
+    room.unavailableReason = nextAvailable ? null : String(unavailableReason).trim();
     await room.save();
 
     // Sync parent RoomType availability based on whether any unit is available
     const availableCount = await Room.count({ where: { roomTypeId: id, isAvailable: true } });
-    await RoomType.update({ isAvailable: availableCount > 0 }, { where: { id } });
+    await RoomType.update(
+      {
+        isAvailable: availableCount > 0,
+        unavailableReason: availableCount > 0 ? null : room.unavailableReason
+      },
+      { where: { id } }
+    );
 
     res.json({
       success: true,
