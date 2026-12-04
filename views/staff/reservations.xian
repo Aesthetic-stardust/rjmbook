@@ -153,38 +153,66 @@
         </div>
       </div>
 
-      <!-- Filter buttons -->
-      <div class="flex flex-wrap gap-2 mb-4">
-        <a href="?status=all&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'all')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
-           style="{{#if (eq statusFilter 'all')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-list text-xs mr-1"></i>All
-        </a>
-        <a href="?status=pending&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'pending')}}text-white{{else}}bg-amber-100 text-amber-800 hover:bg-amber-200{{/if}}"
-           style="{{#if (eq statusFilter 'pending')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-clock text-xs mr-1"></i>Pending
-        </a>
-        <a href="?status=confirmed&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'confirmed')}}text-white{{else}}bg-green-100 text-green-800 hover:bg-green-200{{/if}}"
-           style="{{#if (eq statusFilter 'confirmed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-circle-check text-xs mr-1"></i>Confirmed
-        </a>
-        <a href="?status=checked_in&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'checked_in')}}text-white{{else}}bg-blue-100 text-blue-800 hover:bg-blue-200{{/if}}"
-           style="{{#if (eq statusFilter 'checked_in')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-door-open text-xs mr-1"></i>Checked In
-        </a>
-        <a href="?status=cancelled&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'cancelled')}}text-white{{else}}bg-red-100 text-red-800 hover:bg-red-200{{/if}}"
-           style="{{#if (eq statusFilter 'cancelled')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-circle-xmark text-xs mr-1"></i>Cancelled
-        </a>
-        <a href="?status=completed&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
-           class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'completed')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
-           style="{{#if (eq statusFilter 'completed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
-          <i class="fa-solid fa-door-closed text-xs mr-1"></i>Completed
-        </a>
+      <!-- Filter buttons & Top Pagination -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex flex-wrap gap-2">
+          <a href="?status=all&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'all')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
+             style="{{#if (eq statusFilter 'all')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-list text-xs mr-1"></i>All
+          </a>
+          <a href="?status=pending&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'pending')}}text-white{{else}}bg-amber-100 text-amber-800 hover:bg-amber-200{{/if}}"
+             style="{{#if (eq statusFilter 'pending')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-clock text-xs mr-1"></i>Pending
+          </a>
+          <a href="?status=confirmed&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'confirmed')}}text-white{{else}}bg-green-100 text-green-800 hover:bg-green-200{{/if}}"
+             style="{{#if (eq statusFilter 'confirmed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-circle-check text-xs mr-1"></i>Confirmed
+          </a>
+          <a href="?status=checked_in&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'checked_in')}}text-white{{else}}bg-blue-100 text-blue-800 hover:bg-blue-200{{/if}}"
+             style="{{#if (eq statusFilter 'checked_in')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-door-open text-xs mr-1"></i>Checked In
+          </a>
+          <a href="?status=cancelled&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'cancelled')}}text-white{{else}}bg-red-100 text-red-800 hover:bg-red-200{{/if}}"
+             style="{{#if (eq statusFilter 'cancelled')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-circle-xmark text-xs mr-1"></i>Cancelled
+          </a>
+          <a href="?status=completed&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'completed')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
+             style="{{#if (eq statusFilter 'completed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            <i class="fa-solid fa-door-closed text-xs mr-1"></i>Completed
+          </a>
+        </div>
+
+        {{#if (gt pagination.totalPages 1)}}
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs text-gray-500 mr-1">Page {{pagination.page}} / {{pagination.totalPages}}</span>
+          {{#if pagination.hasPrev}}
+          <a href="?page={{pagination.prevPage}}&status={{statusFilter}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
+            <i class="fa-solid fa-chevron-left"></i>
+          </a>
+          {{/if}}
+          {{#each pagination.pages}}
+          <a href="?page={{this.num}}&status={{../statusFilter}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
+             class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all
+             {{#if this.isCurrent}}text-white{{else}}bg-white border border-gray-200 text-gray-600 hover:bg-gray-50{{/if}}"
+             style="{{#if this.isCurrent}}background:linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
+            {{this.num}}
+          </a>
+          {{/each}}
+          {{#if pagination.hasNext}}
+          <a href="?page={{pagination.nextPage}}&status={{statusFilter}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+             class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
+            <i class="fa-solid fa-chevron-right"></i>
+          </a>
+          {{/if}}
+        </div>
+        {{/if}}
       </div>
 
       <!-- Table -->
