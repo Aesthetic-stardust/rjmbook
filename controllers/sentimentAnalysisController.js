@@ -29,13 +29,22 @@ export async function sentimentAnalysisDashboard(req, res) {
     const totalFeedback = feedbacks.length;
     const positiveCount = feedbacks.filter(f => f.sentiment === "positive").length;
     const negativeCount = feedbacks.filter(f => f.sentiment === "negative").length;
-    
+    const neutralCount = feedbacks.filter(f => f.sentiment === "neutral").length;
+
     const sentimentStats = {
-      total: feedbacks.length,
-      positive: positiveCount,
-      negative: negativeCount,
-      positivePercentage: feedbacks.length > 0 ? Math.round((positiveCount / feedbacks.length) * 100) : 0,
-      negativePercentage: feedbacks.length > 0 ? Math.round((negativeCount / feedbacks.length) * 100) : 0
+      total: totalFeedback,
+      positive: {
+        count: positiveCount,
+        percentage: totalFeedback > 0 ? Math.round((positiveCount / totalFeedback) * 100) : 0
+      },
+      negative: {
+        count: negativeCount,
+        percentage: totalFeedback > 0 ? Math.round((negativeCount / totalFeedback) * 100) : 0
+      },
+      neutral: {
+        count: neutralCount,
+        percentage: totalFeedback > 0 ? Math.round((neutralCount / totalFeedback) * 100) : 0
+      }
     };
 
     // Calculate average sentiment score
@@ -152,7 +161,6 @@ function calculateAspectRatings(feedbacks) {
   const aspects_list = [
     { key: "roomCleanliness", label: "Room Cleanliness" },
     { key: "serviceQuality", label: "Service Quality" },
-    { key: "foodQuality", label: "Food Quality" },
     { key: "amenities", label: "Amenities" },
     { key: "valueForMoney", label: "Value for Money" }
   ];

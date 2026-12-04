@@ -193,11 +193,12 @@
           <div class="aspect-name">{{this.label}}</div>
           <div class="aspect-score">{{this.average}}/5.0</div>
           <div class="aspect-bar">
-            <div class="aspect-fill" style="width: {{this.percentage}}%">
-              <span class="aspect-fill-percent">{{this.percentage}}%</span>
-            </div>
+            <div class="aspect-fill" style="width: {{this.percentage}}%"></div>
           </div>
-          <div class="aspect-count">{{this.count}} reviews</div>
+          <div class="flex items-center justify-between text-xs text-gray-500 mt-1.5">
+            <span>{{this.count}} reviews</span>
+            <span class="font-semibold text-teal-700">{{this.percentage}}%</span>
+          </div>
         </div>
       {{/each}}
     </div>
