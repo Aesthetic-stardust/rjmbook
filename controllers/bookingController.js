@@ -451,10 +451,75 @@ export async function showBooking(req, res) {
       bookingData.balanceDue = (total - paid).toFixed(2);
     }
 
+    // Build chronological status timeline for receipt views
+    const fmtTimelineDate = (dt) => {
+      if (!dt) return "";
+      return new Date(dt).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Asia/Manila"
+      });
+    };
+
+    const typeMeta = {
+      pending:     { label: "Pending",     badgeClass: "bg-amber-100 text-amber-700",   dotClass: "bg-amber-100 text-amber-600",   icon: "fa-clock" },
+      confirmed:   { label: "Confirmed",   badgeClass: "bg-emerald-100 text-emerald-700", dotClass: "bg-emerald-100 text-emerald-600", icon: "fa-circle-check" },
+      checked_in:  { label: "Checked In",  badgeClass: "bg-blue-100 text-blue-700",     dotClass: "bg-blue-100 text-blue-600",     icon: "fa-door-open" },
+      checked_out: { label: "Checked Out", badgeClass: "bg-gray-100 text-gray-700",     dotClass: "bg-gray-200 text-gray-600",     icon: "fa-flag-checkered" },
+      cancelled:   { label: "Cancelled",   badgeClass: "bg-red-100 text-red-700",       dotClass: "bg-red-100 text-red-600",       icon: "fa-circle-xmark" }
+    };
+
+    const notifications = await Notification.findAll({
+      where: { bookingId: booking.id },
+      order: [["createdAt", "ASC"]],
+      raw: true
+    });
+
+    const statusTimeline = [
+      {
+        label: "Booking Created",
+        message: `Booking #${booking.id} was submitted (Pending).`,
+        timestamp: fmtTimelineDate(booking.createdAt),
+        badgeClass: "bg-teal-100 text-teal-700",
+        dotClass: "bg-teal-100 text-teal-600",
+        icon: "fa-calendar-plus"
+      }
+    ];
+
+    const seenTypes = new Set();
+    for (const n of notifications) {
+      const meta = typeMeta[n.type] || typeMeta.pending;
+      seenTypes.add(n.type);
+      statusTimeline.push({
+        label: meta.label,
+        message: n.message,
+        timestamp: fmtTimelineDate(n.createdAt),
+        badgeClass: meta.badgeClass,
+        dotClass: meta.dotClass,
+        icon: meta.icon
+      });
+    }
+
+    if (booking.status && booking.status !== "pending" && !seenTypes.has(booking.status)) {
+      const meta = typeMeta[booking.status] || typeMeta.pending;
+      statusTimeline.push({
+        label: meta.label,
+        message: `Booking status updated to ${meta.label}.`,
+        timestamp: fmtTimelineDate(booking.updatedAt),
+        badgeClass: meta.badgeClass,
+        dotClass: meta.dotClass,
+        icon: meta.icon
+      });
+    }
+
     res.render(view, {
       title: "Booking Details | RJM Beach Resort",
       booking: bookingData,
-      canCancel
+      canCancel,
+      statusTimeline
     });
   } catch (err) {
     res.status(500).send(err.message);

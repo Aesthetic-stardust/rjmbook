@@ -183,6 +183,8 @@
       </div>
       {{/if}}
 
+      {{> bookingTimeline }}
+
       <!-- Feedback CTA (only for completed stays) -->
       {{#if (eq booking.status 'checked_out')}}
       <div class="rounded-3xl p-7 text-center mb-5 animate-fade-in-up"
