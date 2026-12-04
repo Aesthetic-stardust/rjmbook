@@ -338,6 +338,7 @@ body {
   border-color: rgba(255,255,255,.6);
   transform: translateY(-2px);
 }
+.btn-xs  { padding: .28rem .65rem;  font-size: .75rem;   border-radius: var(--radius-sm); gap: .3rem; }
 .btn-sm  { padding: .375rem 1rem;   font-size: .8125rem; border-radius: var(--radius-sm); }
 .btn-lg  { padding: .9rem 2.25rem;  font-size: 1rem;     border-radius: var(--radius-lg); }
 .btn-xl  { padding: 1.125rem 2.75rem; font-size: 1.0625rem; border-radius: var(--radius-lg); }
