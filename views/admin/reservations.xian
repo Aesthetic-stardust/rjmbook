@@ -139,7 +139,7 @@
           </button>
 
           {{#if (or filterYear filterMonth)}}
-          <a href="/admin/reservations?tab={{activeTab}}"
+          <a href="/admin/reservations?year=&month=&tab={{activeTab}}"
              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
             <i class="fa-solid fa-xmark text-xs"></i> Clear
           </a>

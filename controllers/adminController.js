@@ -122,8 +122,9 @@ export async function adminReservations(req, res) {
 
     // ── Year / month filter params ──
     const now = new Date();
-    const filterYear = parseInt(req.query.year) || null;
-    const filterMonth = parseInt(req.query.month) || null;  // 1-based (1 = Jan)
+    const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
+    const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year) || null);
+    const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month) || null);  // 1-based (1 = Jan)
     const activeTab = req.query.tab || 'active'; // active | cancelled | archive
 
     // ── Page params (per-tab) ──
