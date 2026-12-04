@@ -2,7 +2,7 @@
   RJMBook — Staff Controller
   Handles staff dashboard, reservations management, guest lookup, and walk-in booking.
 */
-import { Booking, Room, RoomType, Guest, Notification, Feedback } from "../models/index.js";
+import { Booking, Room, RoomType, Guest, Notification, Feedback, PaymentSetting } from "../models/index.js";
 import { Op } from "sequelize";
 
 // ── Staff Dashboard ──────────────────────────────────────────────────────────
@@ -166,11 +166,16 @@ export async function staffBookingForm(req, res) {
     
     const rooms = allRoomTypes.filter(rt => rt.category === 'room');
     const cottages = allRoomTypes.filter(rt => rt.category === 'cottage');
+    const [setting] = await PaymentSetting.findOrCreate({
+      where: { id: 1 },
+      defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
+    });
 
     res.render("staff/booking-form", {
       title: "Walk-in Booking | Staff Panel",
       rooms,
-      cottages
+      cottages,
+      downPaymentPercent: setting.downPaymentPercent ?? 100
     });
   } catch (err) {
     console.error("[staffBookingForm]", err);

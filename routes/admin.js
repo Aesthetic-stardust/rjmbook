@@ -7,7 +7,7 @@ import { listStaff, createStaff, updateStaff, deleteStaff } from "../controllers
 import { getAuditLogs, getSessionLogs } from "../controllers/auditLogController.js";
 import { auditLog } from "../middleware/auditLogger.js";
 import { qrUpload } from "../middleware/upload.js";
-import { RoomType } from "../models/index.js";
+import { RoomType, PaymentSetting } from "../models/index.js";
 
 const router = express.Router();
 
@@ -120,11 +120,16 @@ router.get("/book", isAdmin, async (req, res) => {
     
     const rooms = allRoomTypes.filter(rt => rt.category === 'room');
     const cottages = allRoomTypes.filter(rt => rt.category === 'cottage');
+    const [setting] = await PaymentSetting.findOrCreate({
+      where: { id: 1 },
+      defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
+    });
     
     res.render("admin/booking-form", {
       title: "Walk-in Booking | Admin",
       rooms,
-      cottages
+      cottages,
+      downPaymentPercent: setting.downPaymentPercent ?? 100
     });
   } catch (err) {
     res.status(500).send(err.message);

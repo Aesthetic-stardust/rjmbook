@@ -228,6 +228,37 @@
             <input type="hidden" name="roomId" id="roomId" />
             <input type="hidden" name="cottageRate" id="cottageRate" />
 
+            <!-- Price Summary -->
+            <div id="walkin-price-summary" class="hidden rounded-xl p-4"
+                 style="background:linear-gradient(135deg,#f0fdfa,#ecfeff); border:1.5px solid #99f6e4;">
+              <div class="space-y-1.5 text-xs text-gray-600 mb-3 pb-3 border-b border-teal-200/70">
+                <div class="flex items-center justify-between">
+                  <span id="walkin-base-label">Base Rate</span>
+                  <span class="font-semibold text-gray-800" id="walkin-base-display">₱0.00</span>
+                </div>
+                <div class="flex items-center justify-between" id="walkin-extra-row">
+                  <span id="walkin-extra-label">Additional Guests</span>
+                  <span class="font-semibold text-gray-800" id="walkin-extra-display">₱0.00</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-gray-800">Total Amount</span>
+                <span class="text-xl font-bold text-teal-700 font-display" id="walkin-total-display">₱0.00</span>
+              </div>
+              {{#if (gt downPaymentPercent 0)}}
+              <div class="mt-2.5 pt-2.5 border-t border-teal-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-amber-700">
+                  <i class="fa-solid fa-percent mr-1"></i>Advance Payment ({{downPaymentPercent}}%): <strong id="walkin-down-display">₱0.00</strong>
+                </span>
+                {{#unless (eq downPaymentPercent 100)}}
+                <span class="text-gray-600">
+                  Remaining Balance: <strong id="walkin-balance-display">₱0.00</strong>
+                </span>
+                {{/unless}}
+              </div>
+              {{/if}}
+            </div>
+
             <button type="submit" class="btn btn-primary w-full btn-lg">
               <i class="fa-solid fa-circle-check"></i> Confirm Walk-in Booking
             </button>
@@ -449,6 +480,7 @@
     availDiv.classList.remove('hidden');
     title.textContent = 'Available Rooms';
     list.innerHTML = '';
+    document.getElementById('walkin-price-summary')?.classList.add('hidden');
     if (data.error || !data.available?.length) {
       list.innerHTML = `<p class="text-amber-600 text-sm font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${data.error || 'No rooms available for these dates.'}</p>`;
       guestFields.classList.add('hidden'); return;
@@ -493,7 +525,7 @@
         <div class="flex-1">
           <span class="font-semibold text-gray-900 text-sm"><i class="fa-solid fa-umbrella-beach text-amber-500 mr-1 text-xs"></i>${r.roomNumber}</span>
           <span class="text-gray-500 text-sm"> — ${r.RoomType?.name || ''}</span>
-          <p class="text-xs text-gray-400 mt-0.5">24-hour rate</p>
+          <p class="text-xs text-gray-400 mt-0.5">9:00 AM – 10:00 PM rate</p>
         </div>
         <span class="font-bold text-amber-600 text-sm">₱${price.toFixed(2)}</span>`;
       list.appendChild(el);
@@ -502,14 +534,69 @@
   }
 
   // Price recalculation
-  function calcRoomTotal(radio, form) {
+  function calcRoomBreakdown(radio, form) {
     const base         = parseFloat(radio.getAttribute('data-base') || 0);
+    const days         = parseInt(radio.getAttribute('data-days') || 1, 10);
     const poolIncluded = radio.getAttribute('data-pool') === '1';
-    if (!poolIncluded) return base;
+    if (!poolIncluded) return { base, extra: 0, extraCount: 0, total: base, days, poolIncluded };
     const adults   = parseInt(form.adults?.value || 1, 10);
     const children = parseInt(form.children?.value || 0, 10);
     const FREE = 2, freeAdults = Math.min(adults, FREE), freeRem = Math.max(0, FREE - freeAdults);
-    return base + (Math.max(0, adults - freeAdults) * 100) + (Math.max(0, children - freeRem) * 100);
+    const extraAdults   = Math.max(0, adults - freeAdults);
+    const extraChildren = Math.max(0, children - freeRem);
+    const extraCount    = extraAdults + extraChildren;
+    const extra         = (extraAdults * 100) + (extraChildren * 100);
+    return { base, extra, extraCount, total: base + extra, days, poolIncluded };
+  }
+
+  function refreshWalkinPriceSummary() {
+    const form    = document.getElementById('walkin-form');
+    const summary = document.getElementById('walkin-price-summary');
+    const radio   = form.querySelector('input[name="selectedRoom"]:checked');
+    if (!radio || !summary) {
+      if (summary) summary.classList.add('hidden');
+      return;
+    }
+
+    const fmt = (n) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const type = radio.getAttribute('data-type');
+    let base = 0, extra = 0, total = 0;
+
+    const baseLabelEl  = document.getElementById('walkin-base-label');
+    const extraRowEl   = document.getElementById('walkin-extra-row');
+    const extraLabelEl = document.getElementById('walkin-extra-label');
+
+    if (type === 'room') {
+      const b = calcRoomBreakdown(radio, form);
+      base = b.base;
+      extra = b.extra;
+      total = b.total;
+      const lbl = radio.closest('label')?.querySelector('.room-price-label');
+      if (lbl) lbl.textContent = fmt(total);
+      if (baseLabelEl) baseLabelEl.textContent = `Room Rate (${b.days} night${b.days > 1 ? 's' : ''})`;
+      if (extraRowEl) extraRowEl.classList.toggle('hidden', !b.poolIncluded);
+      if (extraLabelEl) extraLabelEl.textContent = b.extraCount > 0 ? `Additional Guests (${b.extraCount} extra)` : 'Additional Guests (First 2 free)';
+    } else {
+      base = parseFloat(radio.getAttribute('data-total') || 0);
+      total = base;
+      if (baseLabelEl) baseLabelEl.textContent = 'Cottage Rate (9:00 AM – 10:00 PM)';
+      if (extraRowEl) extraRowEl.classList.add('hidden');
+    }
+
+    document.getElementById('walkin-base-display').textContent  = fmt(base);
+    document.getElementById('walkin-extra-display').textContent = fmt(extra);
+    document.getElementById('walkin-total-display').textContent = fmt(total);
+
+    const downPct = {{downPaymentPercent}};
+    const downEl  = document.getElementById('walkin-down-display');
+    const balEl   = document.getElementById('walkin-balance-display');
+    if (downEl && downPct > 0) {
+      const downAmt = (total * downPct) / 100;
+      downEl.textContent = fmt(downAmt);
+      if (balEl) balEl.textContent = fmt(total - downAmt);
+    }
+
+    summary.classList.remove('hidden');
   }
 
   document.addEventListener('change', (e) => {
@@ -517,13 +604,12 @@
       document.getElementById('cottageRate').value = e.target.getAttribute('data-rate') || '';
     }
     if (e.target.name === 'selectedRoom' || e.target.name === 'adults' || e.target.name === 'children') {
-      const form  = document.getElementById('walkin-form');
-      const radio = form.querySelector('input[name="selectedRoom"]:checked');
-      if (radio && radio.getAttribute('data-type') === 'room') {
-        const total = calcRoomTotal(radio, form);
-        const lbl   = radio.closest('label')?.querySelector('.room-price-label');
-        if (lbl) lbl.textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2 });
-      }
+      refreshWalkinPriceSummary();
+    }
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target.name === 'adults' || e.target.name === 'children') {
+      refreshWalkinPriceSummary();
     }
   });
 
