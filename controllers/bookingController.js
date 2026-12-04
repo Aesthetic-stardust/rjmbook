@@ -329,14 +329,16 @@ export async function createBooking(req, res) {
     }
 
     // ── Payment policy ──────────────────────────────────────────────────────
-    // Walk-in / admin bookings: no online payment, mark as unpaid and skip Maya.
+    // Walk-in / admin bookings: guest pays 100% in full on the spot.
     // Online guest bookings: read the global PaymentSetting to determine how
-    // much (0%, 50%, or 100%) the customer must pay via Maya right now.
+    // much (0%, 5%, 50%, or 100%) the customer must pay via QR right now.
     const isAdminOrStaff = req.session.role === 'admin' || req.session.role === 'staff';
+    const manilaToday = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-    let downPct = null;
-    let downAmount = null;
-    let initialPaymentStatus = 'unpaid';
+    let downPct = 100;
+    let downAmount = totalAmount;
+    let initialPaymentStatus = isAdminOrStaff ? 'paid' : 'unpaid';
+    let initialStatus = isAdminOrStaff ? (cIn <= manilaToday ? 'checked_in' : 'confirmed') : 'pending';
     let paymentDeadline = null;
 
     if (!isAdminOrStaff) {
@@ -361,7 +363,7 @@ export async function createBooking(req, res) {
       adults: parseInt(adults, 10) || 1,
       children: parseInt(children, 10) || 0,
       totalAmount,
-      status: "pending",
+      status: initialStatus,
       specialRequests: specialRequests || null,
       roomNotes: roomNotes,
       rateType: null,
