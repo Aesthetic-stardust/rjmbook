@@ -62,7 +62,7 @@
             {{#if this.isAvailable}}
             <div class="nb-badge">
               <span class="badge badge-teal text-xs">
-                <i class="fa-solid fa-clock mr-1"></i>24 Hrs Rate
+                <i class="fa-solid fa-clock mr-1"></i>9AM–10PM Rate
               </span>
             </div>
             {{/if}}
@@ -80,7 +80,7 @@
             <!-- Rate chip -->
             <div class="mb-4">
               <div class="text-center rounded-lg py-1.5 px-1" style="background:#f0fdfa;">
-                <p class="text-[10px] font-semibold text-teal-700 uppercase tracking-wide">Full (24 hrs)</p>
+                <p class="text-[10px] font-semibold text-teal-700 uppercase tracking-wide">9:00 AM – 10:00 PM</p>
                 <p class="text-xs font-bold text-teal-700">₱{{this.basePricePerNight}}</p>
               </div>
             </div>
@@ -88,7 +88,7 @@
             <div class="flex items-center justify-between pt-4 border-t border-gray-100">
               <div>
                 <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wider mb-0.5 flex items-center gap-1">
-                  <i class="fa-solid fa-clock text-[10px]"></i> Per 24 Hours
+                  <i class="fa-solid fa-clock text-[10px]"></i> 9:00 AM – 10:00 PM
                 </p>
                 <p class="text-2xl font-bold text-teal-700 font-display">₱{{this.basePricePerNight}}</p>
               </div>
@@ -168,7 +168,7 @@
           <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Rates</h3>
           <div class="flex items-center justify-between p-4 rounded-xl" style="background:linear-gradient(135deg,#f0fdfa,#ecfeff);">
             <div>
-              <p class="text-xs text-teal-600 font-medium uppercase tracking-wider mb-1">Per 24 Hours</p>
+              <p class="text-xs text-teal-600 font-medium uppercase tracking-wider mb-1">9:00 AM – 10:00 PM</p>
               <p id="modalCottagePrice" class="text-3xl font-bold text-teal-700 font-display">₱0.00</p>
             </div>
             <div id="modalCottageAvailBadge"></div>
