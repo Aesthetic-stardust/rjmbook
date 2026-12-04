@@ -241,7 +241,6 @@
               <th>Reviews</th>
               <th>Positive</th>
               <th>Negative</th>
-              <th>Neutral</th>
               <th>Avg Rating</th>
             </tr>
           </thead>
@@ -252,7 +251,6 @@
                 <td>{{this.count}}</td>
                 <td class="positive">{{this.sentiments.positive}}</td>
                 <td class="negative">{{this.sentiments.negative}}</td>
-                <td class="neutral">{{this.sentiments.neutral}}</td>
                 <td>{{this.avgRating}}/5</td>
               </tr>
             {{/each}}

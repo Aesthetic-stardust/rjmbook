@@ -285,36 +285,34 @@ function getRoomWiseSentiment(feedbacks) {
 
   feedbacks.forEach(f => {
     if (f.Booking && f.Booking.Room) {
-      const roomId = f.Booking.Room.id;
-      const roomName = f.Booking.Room.name || `Room ${roomId}`;
+      const roomTypeId = f.Booking.Room.RoomType?.id || `room-${f.Booking.Room.id}`;
+      const roomTypeName = f.Booking.Room.RoomType?.name || `Room ${f.Booking.Room.roomNumber || f.Booking.Room.id}`;
 
-      if (!roomSentiment[roomId]) {
-        roomSentiment[roomId] = {
-          roomId,
-          roomType: f.Booking?.Room?.RoomType?.name || `Room ${roomId}`,
-          total: 0,
-          positive: 0,
-          negative: 0,
-          averageScore: 0,
-          totalScore: 0,
+      if (!roomSentiment[roomTypeId]) {
+        roomSentiment[roomTypeId] = {
+          roomTypeId,
+          name: roomTypeName,
+          count: 0,
+          sentiments: {
+            positive: 0,
+            negative: 0
+          },
           feedbacks: []
         };
       }
 
-      roomSentiment[roomId].feedbacks.push(f);
-      roomSentiment[roomId].total++;
-      roomSentiment[roomId].totalScore += f.sentimentScore;
-      
-      if (f.sentiment === "positive") roomSentiment[roomId].positive++;
-      else if (f.sentiment === "negative") roomSentiment[roomId].negative++;
+      roomSentiment[roomTypeId].feedbacks.push(f);
+      roomSentiment[roomTypeId].count++;
+
+      if (f.sentiment === "positive") roomSentiment[roomTypeId].sentiments.positive++;
+      else if (f.sentiment === "negative") roomSentiment[roomTypeId].sentiments.negative++;
     }
   });
 
   // Calculate averages
-  Object.keys(roomSentiment).forEach(roomId => {
-    const room = roomSentiment[roomId];
-    const scores = room.feedbacks.map(f => f.sentimentScore);
-    const ratings = room.feedbacks.map(f => f.rating);
+  Object.values(roomSentiment).forEach(room => {
+    const scores = room.feedbacks.map(f => f.sentimentScore || 0.5);
+    const ratings = room.feedbacks.map(f => f.rating || 0);
 
     room.avgScore = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2);
     room.avgRating = (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(2);
