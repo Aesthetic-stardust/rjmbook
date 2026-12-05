@@ -170,7 +170,7 @@ export async function checkAvailability(req, res) {
 
 export async function createBooking(req, res) {
   try {
-    const { guestId, roomId, checkIn, checkOut, adults, children, specialRequests, firstName, lastName, email, phone, rateType } = req.body;
+    const { guestId, roomId, checkIn, checkOut, adults, children, specialRequests, firstName, lastName, email, phone, rateType, shortStayStart } = req.body;
     const cIn = parseDate(checkIn);
     const cOut = parseDate(checkOut);
     if (!cIn || !cOut || cOut < cIn || !roomId) {
@@ -326,7 +326,18 @@ export async function createBooking(req, res) {
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
     } else {
-      roomNotes = rateApplied === "day" ? "⏱️ Short-Time Stay (3 Hours): ₱700.00\n" : "";
+      let shortStayLabel = "3 Hours";
+      if (rateApplied === "day" && shortStayStart && /^\d{2}:\d{2}$/.test(shortStayStart)) {
+        const [hh, mm] = shortStayStart.split(":").map(Number);
+        const fmtTime = (h24, m) => {
+          const norm = ((h24 % 24) + 24) % 24;
+          const ampm = norm >= 12 ? "PM" : "AM";
+          const h12 = norm % 12 || 12;
+          return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+        };
+        shortStayLabel = `3 Hours: ${fmtTime(hh, mm)} – ${fmtTime(hh + 3, mm)}`;
+      }
+      roomNotes = rateApplied === "day" ? `⏱️ Short-Time Stay (${shortStayLabel}): ₱700.00\n` : "";
       roomNotes += `✓ Entrance fee: first ${FREE_GUESTS} guests are FREE.\n`;
       if (extraEntranceFeeTotal > 0) {
         if (extraAdults > 0) roomNotes += `• +${extraAdults} extra adult(s) × ₱${ENTRANCE_FEE_PER_EXTRA_ADULT} = ₱${extraAdults * ENTRANCE_FEE_PER_EXTRA_ADULT}\n`;

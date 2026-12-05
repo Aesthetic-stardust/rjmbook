@@ -142,6 +142,11 @@
                 <label class="label">Check-out (12:00 PM)</label>
                 <input type="date" id="roomCheckOut" class="input" />
               </div>
+              <div id="shortStayTimeWrap" class="hidden">
+                <label class="label">Start Time (3 Hrs)</label>
+                <input type="time" id="shortStayStart" value="09:00" class="input" />
+                <p class="text-[11px] text-indigo-700 font-medium mt-1" id="shortStayEndPreview">Ends at 12:00 PM</p>
+              </div>
             </div>
             <div>
               <label class="label">Room Type (optional)</label>
@@ -405,12 +410,22 @@
       document.getElementById('lbl-walkin-overnight').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${!isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
       document.getElementById('lbl-walkin-short').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
       document.getElementById('roomCheckOutWrap').classList.toggle('hidden', isShort);
+      document.getElementById('shortStayTimeWrap').classList.toggle('hidden', !isShort);
       document.getElementById('roomCheckInLabel').textContent = isShort ? 'Date (3-Hr Short Stay)' : 'Check-in (2:00 PM)';
       const ci = document.getElementById('roomCheckIn').value;
       const coEl = document.getElementById('roomCheckOut');
       if (ci && isShort) coEl.value = ci;
       if (ci && coEl.value) fetchRooms();
     });
+  });
+  document.getElementById('shortStayStart')?.addEventListener('change', function () {
+    if (!this.value) return;
+    const [hh, mm] = this.value.split(':').map(Number);
+    const endH = (hh + 3) % 24;
+    const ampm = endH >= 12 ? 'PM' : 'AM';
+    const h12 = endH % 12 || 12;
+    const el = document.getElementById('shortStayEndPreview');
+    if (el) el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
   });
   document.getElementById('roomCheckIn')?.addEventListener('change', () => {
     const isShort = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
@@ -661,7 +676,8 @@
       email: form.email.value, phone: form.phone.value || '',
       adults: parseInt(form.adults.value) || 1, children: parseInt(form.children.value) || 0,
       specialRequests: form.specialRequests.value || '', bookingType,
-      rateType: selectedRateType
+      rateType: selectedRateType,
+      shortStayStart: selectedRateType === 'day' ? (document.getElementById('shortStayStart')?.value || null) : null
     };
     if (!body.firstName || !body.lastName || !body.email) {
       showToast('Please fill in the guest name and email.', 'warning'); return;
