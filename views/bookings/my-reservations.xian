@@ -313,16 +313,6 @@
                 </div>
               </div>
               <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
-                <span class="font-medium text-gray-700">Food Quality</span>
-                <div class="flex gap-1">
-                  <button type="button" class="aspect-star" data-field="foodQuality" data-value="1" class="text-sm">★</button>
-                  <button type="button" class="aspect-star" data-field="foodQuality" data-value="2" class="text-sm">★</button>
-                  <button type="button" class="aspect-star" data-field="foodQuality" data-value="3" class="text-sm">★</button>
-                  <button type="button" class="aspect-star" data-field="foodQuality" data-value="4" class="text-sm">★</button>
-                  <button type="button" class="aspect-star" data-field="foodQuality" data-value="5" class="text-sm">★</button>
-                </div>
-              </div>
-              <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
                 <span class="font-medium text-gray-700">Amenities</span>
                 <div class="flex gap-1">
                   <button type="button" class="aspect-star" data-field="amenities" data-value="1" class="text-sm">★</button>
@@ -396,7 +386,6 @@
       rating: 0,
       roomCleanliness: 0,
       serviceQuality: 0,
-      foodQuality: 0,
       amenities: 0,
       valueForMoney: 0
     };
@@ -481,7 +470,6 @@
         comment: document.getElementById('comment').value,
         roomCleanliness: ratings.roomCleanliness,
         serviceQuality: ratings.serviceQuality,
-        foodQuality: ratings.foodQuality,
         amenities: ratings.amenities,
         valueForMoney: ratings.valueForMoney
       };

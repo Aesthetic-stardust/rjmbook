@@ -95,21 +95,6 @@
 
               <div class="flex items-center justify-between gap-4">
                 <span class="flex items-center gap-2 text-sm text-gray-700 min-w-0">
-                  <i class="fa-solid fa-utensils text-teal-500 w-4 text-center flex-shrink-0"></i>
-                  Food Quality
-                </span>
-                <div class="flex items-center gap-0.5 aspect-star-group" data-field="foodQuality">
-                  <button type="button" class="aspect-star text-2xl leading-none transition-transform hover:scale-110 focus:outline-none" data-value="1">☆</button>
-                  <button type="button" class="aspect-star text-2xl leading-none transition-transform hover:scale-110 focus:outline-none" data-value="2">☆</button>
-                  <button type="button" class="aspect-star text-2xl leading-none transition-transform hover:scale-110 focus:outline-none" data-value="3">☆</button>
-                  <button type="button" class="aspect-star text-2xl leading-none transition-transform hover:scale-110 focus:outline-none" data-value="4">☆</button>
-                  <button type="button" class="aspect-star text-2xl leading-none transition-transform hover:scale-110 focus:outline-none" data-value="5">☆</button>
-                  <input type="hidden" name="foodQuality" value="">
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between gap-4">
-                <span class="flex items-center gap-2 text-sm text-gray-700 min-w-0">
                   <i class="fa-solid fa-wifi text-teal-500 w-4 text-center flex-shrink-0"></i>
                   Amenities
                 </span>
@@ -275,7 +260,6 @@
         comment,
         roomCleanliness:  form.get('roomCleanliness')  ? parseInt(form.get('roomCleanliness'))  : null,
         serviceQuality:   form.get('serviceQuality')   ? parseInt(form.get('serviceQuality'))   : null,
-        foodQuality:      form.get('foodQuality')      ? parseInt(form.get('foodQuality'))      : null,
         amenities:        form.get('amenities')        ? parseInt(form.get('amenities'))        : null,
         valueForMoney:    form.get('valueForMoney')    ? parseInt(form.get('valueForMoney'))    : null,
       };
