@@ -631,7 +631,7 @@ export class ReportService {
             </tr>`;
         }).join("");
 
-      const transactionRows = bookings.slice(0, 150).map(b => {
+      const transactionRows = overlappingBookings.slice(0, 150).map(b => {
         const guestName = b.Guest ? `${b.Guest.firstName || ""} ${b.Guest.lastName || ""}`.trim() : "Guest";
         const roomLabel = b.Room ? `${b.Room.roomNumber || ""} (${b.Room.RoomType?.name || ""})` : "Unassigned";
         const payStatus = b.paymentStatus || "unpaid";
@@ -745,10 +745,13 @@ export class ReportService {
             checkIn: { [Op.lte]: endStr },
             checkOut: { [Op.gte]: startStr }
           },
-          include: [{
-            model: Room, attributes: ["id", "roomNumber"], required: false,
-            include: [{ model: RoomType, attributes: ["name", "category"], required: false }]
-          }],
+          include: [
+            { model: Guest, attributes: ["firstName", "lastName"], required: false },
+            {
+              model: Room, attributes: ["id", "roomNumber"], required: false,
+              include: [{ model: RoomType, attributes: ["name", "category"], required: false }]
+            }
+          ],
           raw: false
         })
       ]);
@@ -828,7 +831,7 @@ export class ReportService {
             </tr>`;
         }).join("");
 
-      const transactionRows = bookings.slice(0, 150).map(b => {
+      const transactionRows = overlappingBookings.slice(0, 150).map(b => {
         const guestName = b.Guest ? `${b.Guest.firstName || ""} ${b.Guest.lastName || ""}`.trim() : "Guest";
         const roomLabel = b.Room ? `${b.Room.roomNumber || ""} (${b.Room.RoomType?.name || ""})` : "Unassigned";
         const payStatus = b.paymentStatus || "unpaid";
@@ -903,6 +906,16 @@ export class ReportService {
                 <tr><th>Date</th><th class="ctr">Occupied</th><th class="ctr">Available</th><th>Occupancy Rate</th></tr>
               </thead>
               <tbody>${snapshotRows || `<tr><td colspan="4" class="rs-empty">No rooms or occupancy records found for this period.</td></tr>`}</tbody>
+            </table>
+          </div>
+
+          <div class="rs-section">
+            <div class="rs-section-title">Active Bookings During Period <span class="rs-section-note">Showing ${Math.min(overlappingBookings.length, 150)} of ${overlappingBookings.length}</span></div>
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Guest</th><th>Room / Cottage</th><th>Check-in</th><th>Method</th><th class="ctr">Payment</th><th class="num">Amount</th></tr>
+              </thead>
+              <tbody>${transactionRows || `<tr><td colspan="7" class="rs-empty">No active bookings during this period.</td></tr>`}</tbody>
             </table>
           </div>
 
