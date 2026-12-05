@@ -123,12 +123,22 @@
             <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
               <i class="fa-regular fa-calendar text-teal-600"></i> Stay Dates
             </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border-2 border-indigo-500 bg-white cursor-pointer text-xs" id="lbl-walkin-overnight">
+                <input type="radio" name="roomStayMode" value="overnight" checked class="accent-indigo-600">
+                <span class="font-semibold text-gray-800">Overnight (2PM–12PM)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 bg-white cursor-pointer text-xs" id="lbl-walkin-short">
+                <input type="radio" name="roomStayMode" value="short" class="accent-indigo-600">
+                <span class="font-semibold text-gray-800">Short Time (3 Hrs · ₱700)</span>
+              </label>
+            </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="label">Check-in (2:00 PM)</label>
+                <label class="label" id="roomCheckInLabel">Check-in (2:00 PM)</label>
                 <input type="date" id="roomCheckIn" class="input" />
               </div>
-              <div>
+              <div id="roomCheckOutWrap">
                 <label class="label">Check-out (12:00 PM)</label>
                 <input type="date" id="roomCheckOut" class="input" />
               </div>
@@ -389,6 +399,27 @@
     }
   }
 
+  document.querySelectorAll('input[name="roomStayMode"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const isShort = r.value === 'short';
+      document.getElementById('lbl-walkin-overnight').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${!isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
+      document.getElementById('lbl-walkin-short').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
+      document.getElementById('roomCheckOutWrap').classList.toggle('hidden', isShort);
+      document.getElementById('roomCheckInLabel').textContent = isShort ? 'Date (3-Hr Short Stay)' : 'Check-in (2:00 PM)';
+      const ci = document.getElementById('roomCheckIn').value;
+      const coEl = document.getElementById('roomCheckOut');
+      if (ci && isShort) coEl.value = ci;
+      if (ci && coEl.value) fetchRooms();
+    });
+  });
+  document.getElementById('roomCheckIn')?.addEventListener('change', () => {
+    const isShort = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
+    if (isShort) {
+      document.getElementById('roomCheckOut').value = document.getElementById('roomCheckIn').value;
+      fetchRooms();
+    }
+  });
+
   // ── Fetch & render cottages ──
   async function fetchCottages() {
     const checkIn = document.getElementById('cottageCheckIn').value;
@@ -445,13 +476,17 @@
     title.textContent = 'Available Rooms';
     list.innerHTML = '';
     document.getElementById('walkin-price-summary')?.classList.add('hidden');
-    if (data.error || !data.available?.length) {
-      list.innerHTML = `<p class="text-amber-600 text-sm font-medium">⚠️ ${data.error || 'No rooms available for these dates.'}</p>`;
+    const isShortStay = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
+    const roomsList = isShortStay
+      ? (data.available || []).filter(r => /^standard/i.test(r.RoomType?.name || ''))
+      : (data.available || []);
+    if (data.error || !roomsList.length) {
+      list.innerHTML = `<p class="text-amber-600 text-sm font-medium">⚠️ ${data.error || (isShortStay ? 'No Standard rooms available for a 3-hour short stay.' : 'No rooms available for these dates.')}</p>`;
       guestFields.classList.add('hidden'); return;
     }
-    data.available.forEach(r => {
-      const days         = Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
-      const baseTotal    = (parseFloat(r.RoomType?.basePricePerNight || 0) * days).toFixed(2);
+    roomsList.forEach(r => {
+      const days         = isShortStay ? 1 : Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
+      const baseTotal    = isShortStay ? '700.00' : (parseFloat(r.RoomType?.basePricePerNight || 0) * days).toFixed(2);
       const poolIncluded = r.RoomType?.poolFeesIncluded !== false;
       const el = document.createElement('label');
       el.className = 'flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-indigo-400 hover:bg-indigo-50 transition-all';
@@ -606,10 +641,12 @@
     const radio = document.querySelector('input[name="selectedRoom"]:checked');
     if (!radio) { showToast('Please select a room or cottage.', 'warning'); return; }
     const bookingType = document.querySelector('input[name="bookingType"]:checked').value;
-    let checkIn, checkOut;
+    let checkIn, checkOut, selectedRateType = document.getElementById('cottageRate').value || null;
     if (bookingType === 'room') {
+      const isShort = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
       checkIn  = document.getElementById('roomCheckIn').value;
-      checkOut = document.getElementById('roomCheckOut').value;
+      checkOut = isShort ? checkIn : document.getElementById('roomCheckOut').value;
+      if (isShort) selectedRateType = 'day';
     } else {
       checkIn = checkOut = document.getElementById('cottageCheckIn').value;
     }
@@ -624,7 +661,7 @@
       email: form.email.value, phone: form.phone.value || '',
       adults: parseInt(form.adults.value) || 1, children: parseInt(form.children.value) || 0,
       specialRequests: form.specialRequests.value || '', bookingType,
-      rateType: document.getElementById('cottageRate').value || null
+      rateType: selectedRateType
     };
     if (!body.firstName || !body.lastName || !body.email) {
       showToast('Please fill in the guest name and email.', 'warning'); return;

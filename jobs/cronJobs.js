@@ -36,10 +36,11 @@ export async function runAutoStatusUpdate() {
     let cancelledCount = 0;
     for (const booking of noShowCandidates) {
       const isCottage = booking.Room?.RoomType?.category === 'cottage';
+      const isShortStay = booking.rateType === 'day';
       const isPastDate = booking.checkIn < today;
       const createdManila = new Date(new Date(booking.createdAt).getTime() + 8 * 60 * 60 * 1000);
       const createdTodayAfter2PM = createdManila.toISOString().slice(0, 10) === today && createdManila.getUTCHours() >= 14;
-      const isRoomPast2PM = !isCottage && booking.checkIn === today && hour >= 14 && !createdTodayAfter2PM;
+      const isRoomPast2PM = !isCottage && !isShortStay && booking.checkIn === today && hour >= 14 && !createdTodayAfter2PM;
 
       if (isPastDate || isRoomPast2PM) {
         const reason = isRoomPast2PM
@@ -74,9 +75,10 @@ export async function runAutoStatusUpdate() {
     let completedCount = 0;
     for (const booking of checkoutCandidates) {
       const isCottage = booking.Room?.RoomType?.category === 'cottage';
+      const isShortStay = booking.rateType === 'day';
       const effectiveOut = booking.earlyCheckoutDate || booking.checkOut;
       const isPastDate = effectiveOut < today;
-      const isRoomPastNoon = !isCottage && effectiveOut === today && hour >= 12;
+      const isRoomPastNoon = !isCottage && !isShortStay && effectiveOut === today && hour >= 12;
 
       if (isPastDate || isRoomPastNoon) {
         await booking.update({ status: 'checked_out' });

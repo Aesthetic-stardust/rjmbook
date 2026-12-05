@@ -208,12 +208,28 @@
           </div>
           When would you like to stay?
         </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white border-teal-500" id="lbl-stay-overnight">
+            <input type="radio" name="roomStayMode" value="overnight" checked class="w-4 h-4 accent-teal-600">
+            <div>
+              <p class="text-sm font-semibold text-gray-800">Overnight Stay</p>
+              <p class="text-[11px] text-gray-500">Check-in 2:00 PM · Check-out 12:00 PM</p>
+            </div>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white border-gray-200 hover:border-teal-300" id="lbl-stay-short">
+            <input type="radio" name="roomStayMode" value="short" class="w-4 h-4 accent-teal-600">
+            <div>
+              <p class="text-sm font-semibold text-gray-800">Short Time (3 Hours — ₱700)</p>
+              <p class="text-[11px] text-teal-700 font-medium">Standard Rooms only · Same-day 3-hour stay</p>
+            </div>
+          </label>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
           <div>
-            <label class="label"><i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in (2:00 PM)</label>
+            <label class="label" id="roomCheckInLabel"><i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in (2:00 PM)</label>
             <input type="date" name="roomCheckIn" id="roomCheckIn" class="input" />
           </div>
-          <div>
+          <div id="roomCheckOutWrap">
             <label class="label"><i class="fa-solid fa-plane-departure text-teal-500 mr-1 text-xs"></i> Check-out (12:00 PM)</label>
             <input type="date" name="roomCheckOut" id="roomCheckOut" class="input" />
           </div>
@@ -229,9 +245,9 @@
             </select>
           </div>
         </div>
-        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-teal-50/80 border border-teal-100 text-xs text-teal-800 mb-2">
+        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-teal-50/80 border border-teal-100 text-xs text-teal-800 mb-2" id="roomScheduleBanner">
           <i class="fa-solid fa-clock text-teal-600 flex-shrink-0"></i>
-          <span><strong>Stay Schedule:</strong> Check-in must be at <strong>2:00 PM</strong> and check-out is at <strong>12:00 PM (noon)</strong>.</span>
+          <span id="roomScheduleText"><strong>Stay Schedule:</strong> Check-in must be at <strong>2:00 PM</strong> and check-out is at <strong>12:00 PM (noon)</strong>.</span>
         </div>
         <!-- auto-search: no button needed -->
         <div id="room-search-status" class="hidden text-xs text-teal-600 flex items-center gap-1.5 mt-1">
@@ -552,16 +568,20 @@
           const availableTypeIds = new Set((data.available || []).map(r => String(r.RoomType?.id || r.roomTypeId || '')));
           updateSelectAvailability('roomTypeId', availableTypeIds);
         }
-        if (!data.available?.length) {
-          availabilityList.innerHTML = `<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i>No rooms available for these dates.</div>`;
+        const isShortStay = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
+        const filteredRooms = isShortStay
+          ? (data.available || []).filter(r => /^standard/i.test(r.RoomType?.name || ''))
+          : (data.available || []);
+        if (!filteredRooms.length) {
+          availabilityList.innerHTML = `<div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation flex-shrink-0"></i>${isShortStay ? 'No Standard rooms available for a 3-hour short stay on this date.' : 'No rooms available for these dates.'}</div>`;
           return;
         }
 
-        data.available.forEach(r => {
+        filteredRooms.forEach(r => {
           const basePrice    = parseFloat(r.RoomType?.basePricePerNight || 0);
-          const days         = Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
+          const days         = isShortStay ? 1 : Math.max(1, Math.ceil((new Date(checkOut) - new Date(checkIn)) / 86400000));
           const poolIncluded = r.RoomType?.poolFeesIncluded !== false;
-          const baseTotal    = (basePrice * days).toFixed(2);
+          const baseTotal    = isShortStay ? '700.00' : (basePrice * days).toFixed(2);
           const poolBadge    = poolIncluded
             ? `<span class="badge badge-success text-xs"><i class="fa-solid fa-check mr-1"></i>Entrance Incl.</span>`
             : `<span class="badge badge-warning text-xs"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Entrance Extra</span>`;
@@ -661,17 +681,52 @@
 
     // ── Wire up auto-trigger listeners ──────────────────────────────────
     // Rooms: trigger when check-out is set (both dates present), or when room type combo changes
+    document.querySelectorAll('input[name="roomStayMode"]').forEach(r => {
+      r.addEventListener('change', async () => {
+        const isShort = r.value === 'short';
+        document.getElementById('lbl-stay-overnight').className = `flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white ${!isShort ? 'border-teal-500' : 'border-gray-200 hover:border-teal-300'}`;
+        document.getElementById('lbl-stay-short').className = `flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white ${isShort ? 'border-teal-500' : 'border-gray-200 hover:border-teal-300'}`;
+        document.getElementById('roomCheckOutWrap').classList.toggle('hidden', isShort);
+        document.getElementById('roomCheckInLabel').innerHTML = isShort
+          ? '<i class="fa-solid fa-clock text-teal-500 mr-1 text-xs"></i> Date (3 Hours)'
+          : '<i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in (2:00 PM)';
+        document.getElementById('roomScheduleText').innerHTML = isShort
+          ? '<strong>Short Time (3 Hours):</strong> ₱700.00 flat rate · Available for <strong>Standard Rooms</strong> only.'
+          : '<strong>Stay Schedule:</strong> Check-in must be at <strong>2:00 PM</strong> and check-out is at <strong>12:00 PM (noon)</strong>.';
+
+        const checkIn = document.getElementById('roomCheckIn').value;
+        const outEl   = document.getElementById('roomCheckOut');
+        if (checkIn) {
+          if (isShort) {
+            outEl.value = checkIn;
+          } else {
+            const nextDay = new Date(checkIn + 'T00:00:00');
+            nextDay.setDate(nextDay.getDate() + 1);
+            const nextDayStr = nextDay.toISOString().split('T')[0];
+            outEl.setAttribute('min', nextDayStr);
+            if (!outEl.value || outEl.value <= checkIn) outEl.value = nextDayStr;
+          }
+          await refreshRoomTypeCombo(checkIn, outEl.value);
+          scheduleRoomSearch();
+        }
+      });
+    });
+
     document.getElementById('roomCheckIn').addEventListener('change', async () => {
       const checkIn  = document.getElementById('roomCheckIn').value;
       const outEl    = document.getElementById('roomCheckOut');
-      // For rooms (Check-in 2:00 PM / Check-out 12:00 PM), default/min check-out is next day
+      const isShort  = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
       if (checkIn) {
-        const nextDay = new Date(checkIn + 'T00:00:00');
-        nextDay.setDate(nextDay.getDate() + 1);
-        const nextDayStr = nextDay.toISOString().split('T')[0];
-        outEl.setAttribute('min', nextDayStr);
-        if (!outEl.value || outEl.value <= checkIn) {
-          outEl.value = nextDayStr;
+        if (isShort) {
+          outEl.value = checkIn;
+        } else {
+          const nextDay = new Date(checkIn + 'T00:00:00');
+          nextDay.setDate(nextDay.getDate() + 1);
+          const nextDayStr = nextDay.toISOString().split('T')[0];
+          outEl.setAttribute('min', nextDayStr);
+          if (!outEl.value || outEl.value <= checkIn) {
+            outEl.value = nextDayStr;
+          }
         }
       }
       const checkOut = outEl.value;
@@ -762,10 +817,12 @@
       const radio = form.querySelector('input[name="selectedRoom"]:checked');
       if (!radio) { showToast('Please select a room or cottage option.', 'warning'); return; }
       const bookingType = document.querySelector('input[name="bookingType"]:checked').value;
-      let checkIn, checkOut;
+      let checkIn, checkOut, selectedRateType = cottageRateInput.value || null;
       if (bookingType === 'room') {
+        const isShort = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
         checkIn  = document.getElementById('roomCheckIn').value;
-        checkOut = document.getElementById('roomCheckOut').value;
+        checkOut = isShort ? checkIn : document.getElementById('roomCheckOut').value;
+        if (isShort) selectedRateType = 'day';
       } else {
         checkIn = checkOut = document.getElementById('cottageCheckIn').value;
       }
@@ -793,7 +850,7 @@
             roomId, checkIn, checkOut, firstName, lastName, email, phone,
             adults: parseInt(adults), children: parseInt(children),
             specialRequests, bookingType,
-            rateType: cottageRateInput.value || null
+            rateType: selectedRateType
           })
         });
         const result = await res.json();

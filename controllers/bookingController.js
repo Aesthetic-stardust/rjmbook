@@ -279,9 +279,15 @@ export async function createBooking(req, res) {
     let rateApplied = "standard";
 
     if (room.RoomType?.category === 'cottage') {
-      // Flat 24-hour rate — no day/night split
+      // Flat rate (9:00 AM - 10:00 PM)
       totalAmount = parseFloat(room.RoomType?.basePricePerNight || 0);
       rateApplied = "flat";
+    } else if (rateType === 'day') {
+      if (!/^standard/i.test(room.RoomType?.name || "")) {
+        return res.status(400).json({ error: "Short-time (3-hour) stay is only available for Standard rooms." });
+      }
+      totalAmount = 700;
+      rateApplied = "day";
     } else {
       // For rooms, use standard rate (daily rate * number of days)
       totalAmount = days * parseFloat(room.RoomType?.basePricePerNight || 0);
@@ -320,7 +326,8 @@ export async function createBooking(req, res) {
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
     } else {
-      roomNotes = `✓ Entrance fee: first ${FREE_GUESTS} guests are FREE.\n`;
+      roomNotes = rateApplied === "day" ? "⏱️ Short-Time Stay (3 Hours): ₱700.00\n" : "";
+      roomNotes += `✓ Entrance fee: first ${FREE_GUESTS} guests are FREE.\n`;
       if (extraEntranceFeeTotal > 0) {
         if (extraAdults > 0) roomNotes += `• +${extraAdults} extra adult(s) × ₱${ENTRANCE_FEE_PER_EXTRA_ADULT} = ₱${extraAdults * ENTRANCE_FEE_PER_EXTRA_ADULT}\n`;
         if (extraChildren > 0) roomNotes += `• +${extraChildren} extra child(ren) × ₱${ENTRANCE_FEE_PER_EXTRA_CHILD} = ₱${extraChildren * ENTRANCE_FEE_PER_EXTRA_CHILD}\n`;
@@ -382,7 +389,7 @@ export async function createBooking(req, res) {
       status: initialStatus,
       specialRequests: specialRequests || null,
       roomNotes: roomNotes,
-      rateType: null,
+      rateType: rateApplied === "day" ? "day" : null,
       downPaymentPercent: downPct,
       downPaymentAmount: downAmount,
       paymentStatus: initialPaymentStatus,

@@ -264,12 +264,15 @@ export async function staffRoomStatus(req, res) {
       order: [["roomNumber", "ASC"]]
     });
 
-    // Get all active bookings to determine which rooms are occupied
+    // Get all active bookings to determine which rooms/cottages are occupied today
     const activeBookings = await Booking.findAll({
       where: {
         status: { [Op.in]: ["confirmed", "checked_in"] },
         checkIn: { [Op.lte]: today },
-        checkOut: { [Op.gt]: today }
+        [Op.or]: [
+          { checkOut: { [Op.gt]: today } },
+          { checkIn: today, checkOut: today }
+        ]
       },
       include: [{ model: Guest }]
     });

@@ -58,7 +58,7 @@
               </div>
               <p class="font-semibold text-gray-800 text-sm">
                 {{booking.checkIn}}
-                <span class="text-xs font-medium text-teal-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}9:00 AM{{else}}2:00 PM{{/if}})</span>
+                <span class="text-xs font-medium text-teal-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}9:00 AM{{else if (eq booking.rateType 'day')}}3-Hr Short Stay{{else}}2:00 PM{{/if}})</span>
               </p>
             </div>
 
@@ -68,7 +68,7 @@
               </div>
               <p class="font-semibold text-gray-800 text-sm">
                 {{booking.checkOut}}
-                <span class="text-xs font-medium text-teal-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}10:00 PM{{else}}12:00 PM{{/if}})</span>
+                <span class="text-xs font-medium text-teal-600 ml-1">({{#if (eq booking.Room.RoomType.category 'cottage')}}10:00 PM{{else if (eq booking.rateType 'day')}}3-Hr Short Stay{{else}}12:00 PM{{/if}})</span>
               </p>
             </div>
 

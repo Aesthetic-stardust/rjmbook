@@ -35,7 +35,7 @@
       <div class="flex items-center justify-between mb-8 flex-wrap gap-3">
         <p class="text-sm text-gray-500 flex items-center gap-2">
           <i class="fa-solid fa-circle-info text-teal-500 text-xs"></i>
-          Check-in is 2:00 PM and check-out is 12:00 PM. Prices shown per room per night.
+          Check-in is 2:00 PM and check-out is 12:00 PM. Short-time 3-hour stay available for Standard rooms at ₱700.
         </p>
         <a href="/bookings/book"
            class="btn btn-primary btn-sm inline-flex items-center gap-1.5">
