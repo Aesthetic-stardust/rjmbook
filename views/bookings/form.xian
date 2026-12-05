@@ -692,9 +692,24 @@
 
     // ── Wire up auto-trigger listeners ──────────────────────────────────
     // Rooms: trigger when check-out is set (both dates present), or when room type combo changes
+    function filterRoomTypeDropdown(isShort) {
+      const sel = document.getElementById('roomTypeId');
+      if (!sel) return;
+      Array.from(sel.options).forEach(opt => {
+        if (!opt.value) { opt.hidden = false; return; }
+        const orig = opt.dataset.orig || opt.text.replace(/ \(Unavailable\)$/, '').trim();
+        const isStd = /^standard/i.test(orig);
+        opt.hidden = isShort && !isStd;
+      });
+      if (isShort && sel.selectedOptions[0]?.hidden) {
+        sel.value = '';
+      }
+    }
+
     document.querySelectorAll('input[name="roomStayMode"]').forEach(r => {
       r.addEventListener('change', async () => {
         const isShort = r.value === 'short';
+        filterRoomTypeDropdown(isShort);
         document.getElementById('lbl-stay-overnight').className = `flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white ${!isShort ? 'border-teal-500' : 'border-gray-200 hover:border-teal-300'}`;
         document.getElementById('lbl-stay-short').className = `flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all bg-white ${isShort ? 'border-teal-500' : 'border-gray-200 hover:border-teal-300'}`;
         document.getElementById('roomCheckOutWrap').classList.toggle('hidden', isShort);

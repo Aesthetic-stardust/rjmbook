@@ -410,9 +410,24 @@
     }
   }
 
+  function filterRoomTypeDropdown(isShort) {
+    const sel = document.getElementById('roomTypeId');
+    if (!sel) return;
+    Array.from(sel.options).forEach(opt => {
+      if (!opt.value) { opt.hidden = false; return; }
+      const orig = opt.dataset.orig || opt.text.replace(/ \(Unavailable\)$/, '').trim();
+      const isStd = /^standard/i.test(orig);
+      opt.hidden = isShort && !isStd;
+    });
+    if (isShort && sel.selectedOptions[0]?.hidden) {
+      sel.value = '';
+    }
+  }
+
   document.querySelectorAll('input[name="roomStayMode"]').forEach(r => {
     r.addEventListener('change', () => {
       const isShort = r.value === 'short';
+      filterRoomTypeDropdown(isShort);
       document.getElementById('lbl-walkin-overnight').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${!isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
       document.getElementById('lbl-walkin-short').className = `flex items-center gap-2 p-2.5 rounded-xl border-2 ${isShort ? 'border-indigo-500' : 'border-gray-200'} bg-white cursor-pointer text-xs`;
       document.getElementById('roomCheckOutWrap').classList.toggle('hidden', isShort);
