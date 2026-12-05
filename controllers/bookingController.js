@@ -70,26 +70,98 @@ export async function bookingForm(req, res) {
   }
 }
 
+function parseTime12To24(timeStr) {
+  const m = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!m) return null;
+  let hh = parseInt(m[1], 10) % 12;
+  const mm = parseInt(m[2], 10);
+  if (m[3].toUpperCase() === "PM") hh += 12;
+  return { hh, mm };
+}
+
+function getBookingWindowMs({ checkIn, checkOut, category, rateType, shortStayStart, roomNotes }) {
+  const ciDate = String(checkIn).slice(0, 10);
+  const coDate = String(checkOut).slice(0, 10);
+  const baseMs = (dStr, hh, mm) => new Date(`${dStr}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00+08:00`).getTime();
+
+  if (category === "cottage") {
+    return { start: baseMs(ciDate, 9, 0), end: baseMs(coDate, 22, 0) };
+  }
+
+  if (rateType === "day") {
+    let hh = 9, mm = 0;
+    if (shortStayStart && /^\d{2}:\d{2}$/.test(shortStayStart)) {
+      [hh, mm] = shortStayStart.split(":").map(Number);
+    } else if (roomNotes) {
+      const m = String(roomNotes).match(/Short-Time Stay \(3 Hours:\s*(\d{1,2}:\d{2}\s*[AP]M)/i);
+      const parsed = m ? parseTime12To24(m[1]) : null;
+      if (parsed) { hh = parsed.hh; mm = parsed.mm; }
+    }
+    const start = baseMs(ciDate, hh, mm);
+    return { start, end: start + 3 * 60 * 60 * 1000 };
+  }
+
+  // Overnight room stay: 2:00 PM check-in -> 12:00 PM check-out
+  // If same-day overnight (walk-in edge case), treat as 2:00 PM -> next day 12:00 PM
+  const start = baseMs(ciDate, 14, 0);
+  let end = baseMs(coDate, 12, 0);
+  if (end <= start) {
+    end = start + 22 * 60 * 60 * 1000;
+  }
+  return { start, end };
+}
+
+function windowsOverlap(a, b) {
+  return a.start < b.end && b.start < a.end;
+}
+
 export async function checkAvailability(req, res) {
   try {
     const checkIn = parseDate(req.query.checkIn);
     const checkOut = parseDate(req.query.checkOut);
     const roomTypeId = req.query.roomTypeId ? parseInt(req.query.roomTypeId, 10) : null;
     const category = req.query.category || null; // 'room' or 'cottage'
+    const reqRateType = req.query.rateType || null;
+    const reqShortStayStart = req.query.shortStayStart || null;
     if (!checkIn || !checkOut || checkOut < checkIn) {
       return res.json({ available: [], error: "Invalid dates" });
     }
-    const bookedRoomIds = await Booking.findAll({
+
+    const reqWindow = getBookingWindowMs({
+      checkIn,
+      checkOut,
+      category,
+      rateType: reqRateType,
+      shortStayStart: reqShortStayStart
+    });
+
+    const candidateBookings = await Booking.findAll({
       where: {
         status: { [Op.notIn]: ["cancelled"] },
-        // True interval overlap: existing booking overlaps requested range when
-        // existingCheckIn < requestedCheckOut AND existingCheckOut > requestedCheckIn.
-        // Using lte/gte so same-day cottage bookings (checkIn === checkOut) are also caught.
         checkIn: { [Op.lte]: checkOut },
         checkOut: { [Op.gte]: checkIn }
       },
-      attributes: ["roomId"]
-    }).then((rows) => rows.map((r) => r.roomId));
+      attributes: ["roomId", "checkIn", "checkOut", "rateType", "roomNotes"],
+      include: [{
+        model: Room,
+        attributes: ["id"],
+        required: false,
+        include: [{ model: RoomType, attributes: ["category"], required: false }]
+      }]
+    });
+
+    const bookedRoomIds = candidateBookings
+      .filter((b) => {
+        const bWindow = getBookingWindowMs({
+          checkIn: b.checkIn,
+          checkOut: b.checkOut,
+          category: b.Room?.RoomType?.category,
+          rateType: b.rateType,
+          roomNotes: b.roomNotes
+        });
+        return windowsOverlap(bWindow, reqWindow);
+      })
+      .map((b) => b.roomId);
 
     // Get booked room type IDs to check for linked rooms
     const bookedRoomTypes = await Room.findAll({
@@ -239,6 +311,39 @@ export async function createBooking(req, res) {
 
     const room = await Room.findByPk(roomId, { include: [RoomType] });
     if (!room) return res.status(404).json({ error: "Room not found" });
+
+    // Time-slot-aware overlap check on the selected room
+    const reqWindow = getBookingWindowMs({
+      checkIn: cIn,
+      checkOut: cOut,
+      category: room.RoomType?.category,
+      rateType,
+      shortStayStart
+    });
+    const sameRoomBookings = await Booking.findAll({
+      where: {
+        roomId,
+        status: { [Op.notIn]: ["cancelled"] },
+        checkIn: { [Op.lte]: cOut },
+        checkOut: { [Op.gte]: cIn }
+      },
+      attributes: ["id", "checkIn", "checkOut", "rateType", "roomNotes"]
+    });
+    const hasOverlap = sameRoomBookings.some((b) => {
+      const bWindow = getBookingWindowMs({
+        checkIn: b.checkIn,
+        checkOut: b.checkOut,
+        category: room.RoomType?.category,
+        rateType: b.rateType,
+        roomNotes: b.roomNotes
+      });
+      return windowsOverlap(bWindow, reqWindow);
+    });
+    if (hasOverlap) {
+      return res.status(409).json({
+        error: "This room is already booked during the selected date/time window. Please choose another time or room."
+      });
+    }
 
     // Check for Lanyo room conflicts (linked rooms)
     if (room.RoomType?.linkedRoomId) {

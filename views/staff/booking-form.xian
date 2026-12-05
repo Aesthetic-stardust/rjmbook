@@ -394,6 +394,12 @@
     try {
       const params = new URLSearchParams({ checkIn, checkOut, category: 'room' });
       if (typeId) params.set('roomTypeId', typeId);
+      const isShortStayMode = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
+      if (isShortStayMode) {
+        params.set('rateType', 'day');
+        const st = document.getElementById('shortStayStart')?.value;
+        if (st) params.set('shortStayStart', st);
+      }
       const res  = await fetch('/bookings/availability?' + params);
       const data = await res.json();
       if (roomStatus) roomStatus.classList.add('hidden');
@@ -426,6 +432,7 @@
     const h12 = endH % 12 || 12;
     const el = document.getElementById('shortStayEndPreview');
     if (el) el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
+    if (document.getElementById('roomCheckIn')?.value) fetchRooms();
   });
   document.getElementById('roomCheckIn')?.addEventListener('change', () => {
     const isShort = document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
