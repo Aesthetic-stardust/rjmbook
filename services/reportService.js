@@ -631,7 +631,7 @@ export class ReportService {
             </tr>`;
         }).join("");
 
-      const transactionRows = overlappingBookings.slice(0, 150).map(b => {
+      const transactionRows = bookings.slice(0, 150).map(b => {
         const guestName = b.Guest ? `${b.Guest.firstName || ""} ${b.Guest.lastName || ""}`.trim() : "Guest";
         const roomLabel = b.Room ? `${b.Room.roomNumber || ""} (${b.Room.RoomType?.name || ""})` : "Unassigned";
         const payStatus = b.paymentStatus || "unpaid";
