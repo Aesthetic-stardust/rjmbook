@@ -341,7 +341,8 @@ export async function staffReservationCalendar(req, res) {
       where: bookingWhere,
       include: [
         { 
-          model: Room, 
+          model: Room,
+          required: Object.keys(roomTypeWhere).length > 0,
           include: [{ model: RoomType, where: Object.keys(roomTypeWhere).length > 0 ? roomTypeWhere : {}, required: Object.keys(roomTypeWhere).length > 0 }]
         },
         { model: Guest }
