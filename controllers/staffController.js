@@ -321,13 +321,15 @@ export async function staffReservationCalendar(req, res) {
     
     // Build query for bookings
     const bookingWhere = {
-      status: { [Op.notIn]: ["cancelled"] },
-      [Op.or]: [
-        { checkIn: { [Op.between]: [defaultStart, defaultEnd] } },
-        { checkOut: { [Op.between]: [defaultStart, defaultEnd] } },
-        { [Op.and]: [{ checkIn: { [Op.lte]: defaultStart } }, { checkOut: { [Op.gte]: defaultEnd } }] }
-      ]
+      status: { [Op.notIn]: ["cancelled"] }
     };
+    if (start && end) {
+      bookingWhere[Op.or] = [
+        { checkIn: { [Op.between]: [start, end] } },
+        { checkOut: { [Op.between]: [start, end] } },
+        { [Op.and]: [{ checkIn: { [Op.lte]: start } }, { checkOut: { [Op.gte]: end } }] }
+      ];
+    }
     
     // Filter by room category if provided
     const roomTypeWhere = {};
@@ -353,20 +355,24 @@ export async function staffReservationCalendar(req, res) {
       order: [['category', 'ASC'], ['name', 'ASC']]
     });
     
-    // Group bookings by date
+    // Group bookings by date (include same-day / cottage bookings where checkIn === checkOut)
     const bookingsByDate = {};
     bookings.forEach(booking => {
       const bookingData = booking.toJSON();
-      const checkIn = new Date(booking.checkIn);
-      const checkOut = new Date(booking.checkOut);
-      
-      // Iterate through each day of the booking
-      for (let d = new Date(checkIn); d < checkOut; d.setDate(d.getDate() + 1)) {
-        const dateStr = d.toISOString().slice(0, 10);
-        if (!bookingsByDate[dateStr]) {
-          bookingsByDate[dateStr] = [];
+      const ciStr = String(booking.checkIn).slice(0, 10);
+      const coStr = String(booking.checkOut).slice(0, 10);
+
+      if (ciStr >= coStr) {
+        if (!bookingsByDate[ciStr]) bookingsByDate[ciStr] = [];
+        bookingsByDate[ciStr].push(bookingData);
+      } else {
+        const checkIn = new Date(ciStr + "T00:00:00Z");
+        const checkOut = new Date(coStr + "T00:00:00Z");
+        for (let d = new Date(checkIn); d < checkOut; d.setUTCDate(d.getUTCDate() + 1)) {
+          const dateStr = d.toISOString().slice(0, 10);
+          if (!bookingsByDate[dateStr]) bookingsByDate[dateStr] = [];
+          bookingsByDate[dateStr].push(bookingData);
         }
-        bookingsByDate[dateStr].push(bookingData);
       }
     });
     
