@@ -445,10 +445,10 @@ export async function exportSentimentData(req, res) {
     const totalFeedback = feedbacks.length;
     const positiveCount = feedbacks.filter(f => f.sentiment === "positive").length;
     const negativeCount = feedbacks.filter(f => f.sentiment === "negative").length;
-    const neutralCount = feedbacks.filter(f => f.sentiment === "neutral").length;
     const avgScore = feedbacks.length > 0
-      ? (feedbacks.reduce((sum, f) => sum + f.sentimentScore, 0) / feedbacks.length).toFixed(3)
-      : 0;
+      ? (feedbacks.reduce((sum, f) => sum + (Number(f.sentimentScore) || 0), 0) / feedbacks.length).toFixed(3)
+      : "0.000";
+    const pct = (count) => totalFeedback > 0 ? ((count / totalFeedback) * 100).toFixed(1) : "0.0";
 
     // Create PDF document
     const doc = new PDFDocument({
@@ -465,16 +465,16 @@ export async function exportSentimentData(req, res) {
     doc.pipe(res);
 
     // Title and Header
-    doc.fontSize(24).font('Helvetica-Bold').text('SENTIMENT ANALYSIS REPORT', { align: 'center' });
-    doc.fontSize(12).font('Helvetica').text('RJM Beach Resort', { align: 'center' });
-    doc.moveDown(0.5);
+    doc.fillColor('#0f172a').fontSize(22).font('Helvetica-Bold').text('SENTIMENT ANALYSIS REPORT', { align: 'center' });
+    doc.fillColor('#0d9488').fontSize(12).font('Helvetica-Bold').text('RJM Beach Resort', { align: 'center' });
+    doc.moveDown(0.4);
 
     const today = new Date();
     const formattedDate = today.toLocaleDateString('en-US', { 
       year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
-    doc.fontSize(10).font('Helvetica').text(`Report Generated: ${formattedDate}`, { align: 'center' });
+    doc.fillColor('#64748b').fontSize(10).font('Helvetica').text(`Report Generated: ${formattedDate}`, { align: 'center' });
     doc.moveDown(1);
 
     // Divider
@@ -482,18 +482,17 @@ export async function exportSentimentData(req, res) {
     doc.moveDown(1);
 
     // Executive Summary
-    doc.fontSize(14).font('Helvetica-Bold').text('EXECUTIVE SUMMARY', { underline: true });
+    doc.fillColor('#0f172a').fontSize(13).font('Helvetica-Bold').text('EXECUTIVE SUMMARY', { underline: true });
     doc.moveDown(0.5);
 
     const summaryData = [
-      { label: 'Total Feedback Received', value: totalFeedback },
-      { label: 'Positive Reviews', value: `${positiveCount} (${((positiveCount/totalFeedback)*100).toFixed(1)}%)` },
-      { label: 'Negative Reviews', value: `${negativeCount} (${((negativeCount/totalFeedback)*100).toFixed(1)}%)` },
-      { label: 'Neutral Reviews', value: `${neutralCount} (${((neutralCount/totalFeedback)*100).toFixed(1)}%)` },
+      { label: 'Total Feedback Received', value: String(totalFeedback) },
+      { label: 'Positive Reviews', value: `${positiveCount} (${pct(positiveCount)}%)` },
+      { label: 'Negative Reviews', value: `${negativeCount} (${pct(negativeCount)}%)` },
       { label: 'Average Sentiment Score', value: `${avgScore}/1.0` }
     ];
 
-    doc.fontSize(11).font('Helvetica');
+    doc.fillColor('#1e293b').fontSize(11).font('Helvetica');
     summaryData.forEach(item => {
       doc.text(`${item.label}: `, { continued: true }).font('Helvetica-Bold').text(item.value);
       doc.font('Helvetica');
@@ -502,71 +501,71 @@ export async function exportSentimentData(req, res) {
     doc.moveDown(1);
 
     // Sentiment Distribution
-    doc.fontSize(14).font('Helvetica-Bold').text('SENTIMENT DISTRIBUTION', { underline: true });
+    doc.fillColor('#0f172a').fontSize(13).font('Helvetica-Bold').text('SENTIMENT DISTRIBUTION', { underline: true });
     doc.moveDown(0.5);
 
-    // Bar chart visualization as text
     const maxWidth = 30;
-    const positiveBar = Math.round((positiveCount / totalFeedback) * maxWidth);
-    const negativeBar = Math.round((negativeCount / totalFeedback) * maxWidth);
-    const neutralBar = Math.round((neutralCount / totalFeedback) * maxWidth);
+    const positiveBar = totalFeedback > 0 ? Math.round((positiveCount / totalFeedback) * maxWidth) : 0;
+    const negativeBar = totalFeedback > 0 ? Math.round((negativeCount / totalFeedback) * maxWidth) : 0;
 
     doc.fontSize(10).font('Helvetica');
-    doc.text('Positive: ' + '█'.repeat(positiveBar) + ' ' + ((positiveCount/totalFeedback)*100).toFixed(1) + '%');
-    doc.text('Negative: ' + '█'.repeat(negativeBar) + ' ' + ((negativeCount/totalFeedback)*100).toFixed(1) + '%');
-    doc.text('Neutral:  ' + '█'.repeat(neutralBar) + ' ' + ((neutralCount/totalFeedback)*100).toFixed(1) + '%');
+    doc.fillColor('#059669').text(`Positive: [${'='.repeat(positiveBar)}${' '.repeat(maxWidth - positiveBar)}] ${pct(positiveCount)}%`);
+    doc.fillColor('#dc2626').text(`Negative: [${'='.repeat(negativeBar)}${' '.repeat(maxWidth - negativeBar)}] ${pct(negativeCount)}%`);
 
     doc.moveDown(1);
 
     // Top Positive Feedback
-    doc.fontSize(14).font('Helvetica-Bold').text('TOP POSITIVE FEEDBACK', { underline: true });
+    doc.fillColor('#0f172a').fontSize(13).font('Helvetica-Bold').text('TOP POSITIVE FEEDBACK', { underline: true });
     doc.moveDown(0.5);
 
     const topPositive = feedbacks.filter(f => f.sentiment === "positive").slice(0, 3);
     if (topPositive.length > 0) {
-      doc.fontSize(10).font('Helvetica');
       topPositive.forEach((feedback, index) => {
-        doc.text(`${index + 1}. "${feedback.comment.substring(0, 120)}..."`, { width: 445 });
-        doc.text(`   Guest: ${feedback.Guest.firstName} ${feedback.Guest.lastName} | Rating: ${feedback.rating}/5 | Score: ${feedback.sentimentScore.toFixed(3)}`, { fontSize: 9, textColor: '#666666' });
-        doc.moveDown(0.3);
+        const guestName = feedback.Guest ? `${feedback.Guest.firstName || ''} ${feedback.Guest.lastName || ''}`.trim() : 'Guest';
+        const commentText = String(feedback.comment || '').slice(0, 140);
+        const scoreVal = Number(feedback.sentimentScore || 0).toFixed(3);
+        doc.fillColor('#1e293b').fontSize(10).font('Helvetica').text(`${index + 1}. "${commentText}"`, { width: 495 });
+        doc.fillColor('#64748b').fontSize(9).text(`   Guest: ${guestName} | Rating: ${feedback.rating || 0}/5 | Score: ${scoreVal}`);
+        doc.moveDown(0.35);
       });
     } else {
-      doc.fontSize(10).text('No positive feedback available.');
+      doc.fillColor('#64748b').fontSize(10).font('Helvetica').text('No positive feedback available.');
     }
 
     doc.moveDown(0.5);
 
     // Top Negative Feedback
-    doc.fontSize(14).font('Helvetica-Bold').text('TOP NEGATIVE FEEDBACK (ACTION REQUIRED)', { underline: true });
+    doc.fillColor('#0f172a').fontSize(13).font('Helvetica-Bold').text('TOP NEGATIVE FEEDBACK (ACTION REQUIRED)', { underline: true });
     doc.moveDown(0.5);
 
     const topNegative = feedbacks.filter(f => f.sentiment === "negative").slice(0, 3);
     if (topNegative.length > 0) {
-      doc.fontSize(10).font('Helvetica');
       topNegative.forEach((feedback, index) => {
-        doc.text(`${index + 1}. "${feedback.comment.substring(0, 120)}..."`, { width: 445 });
-        doc.text(`   Guest: ${feedback.Guest.firstName} ${feedback.Guest.lastName} | Rating: ${feedback.rating}/5 | Score: ${feedback.sentimentScore.toFixed(3)}`, { fontSize: 9, textColor: '#666666' });
-        doc.moveDown(0.3);
+        const guestName = feedback.Guest ? `${feedback.Guest.firstName || ''} ${feedback.Guest.lastName || ''}`.trim() : 'Guest';
+        const commentText = String(feedback.comment || '').slice(0, 140);
+        const scoreVal = Number(feedback.sentimentScore || 0).toFixed(3);
+        doc.fillColor('#1e293b').fontSize(10).font('Helvetica').text(`${index + 1}. "${commentText}"`, { width: 495 });
+        doc.fillColor('#64748b').fontSize(9).text(`   Guest: ${guestName} | Rating: ${feedback.rating || 0}/5 | Score: ${scoreVal}`);
+        doc.moveDown(0.35);
       });
     } else {
-      doc.fontSize(10).text('No negative feedback available.');
+      doc.fillColor('#64748b').fontSize(10).font('Helvetica').text('No negative feedback available.');
     }
 
     doc.moveDown(0.5);
 
     // Aspect Ratings Summary
-    doc.fontSize(14).font('Helvetica-Bold').text('ASPECT RATINGS SUMMARY', { underline: true });
+    doc.fillColor('#0f172a').fontSize(13).font('Helvetica-Bold').text('ASPECT RATINGS SUMMARY', { underline: true });
     doc.moveDown(0.5);
 
     const aspects = {
       'Room Cleanliness': feedbacks.filter(f => f.roomCleanliness).map(f => f.roomCleanliness),
       'Service Quality': feedbacks.filter(f => f.serviceQuality).map(f => f.serviceQuality),
-      'Food Quality': feedbacks.filter(f => f.foodQuality).map(f => f.foodQuality),
       'Amenities': feedbacks.filter(f => f.amenities).map(f => f.amenities),
       'Value for Money': feedbacks.filter(f => f.valueForMoney).map(f => f.valueForMoney)
     };
 
-    doc.fontSize(10).font('Helvetica');
+    doc.fillColor('#1e293b').fontSize(10).font('Helvetica');
     Object.entries(aspects).forEach(([aspect, ratings]) => {
       if (ratings.length > 0) {
         const avgRating = (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(2);
@@ -577,9 +576,9 @@ export async function exportSentimentData(req, res) {
     doc.moveDown(1);
 
     // Footer
-    doc.fontSize(9).font('Helvetica').textColor('#999999');
+    doc.fillColor('#94a3b8').fontSize(9).font('Helvetica');
     doc.text('This report was automatically generated by RJMBook Sentiment Analysis System', { align: 'center' });
-    doc.text(`© 2026 RJM Beach Resort | Confidential`, { align: 'center' });
+    doc.text('© 2026 RJM Beach Resort | Confidential', { align: 'center' });
 
     // Finalize PDF
     doc.end();
