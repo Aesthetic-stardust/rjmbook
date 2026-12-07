@@ -503,32 +503,28 @@
 /* ── Quick Action Chips ── */
 .chatbot-quick-actions {
   display: flex;
-  gap: 8px;
-  padding: 10px 16px;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
   background: #ffffff;
   border-top: 1px solid #f1f5f9;
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none; /* Firefox */
-  justify-content: safe center;
-}
-
-.chatbot-quick-actions::-webkit-scrollbar {
-  display: none; /* Chrome */
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .quick-chip {
-  padding: 6px 12px;
+  padding: 5px 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 20px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #475569;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   transition: all 0.2s ease;
   flex-shrink: 0;
 }
