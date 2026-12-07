@@ -120,11 +120,12 @@ export async function adminReservations(req, res) {
     const sortField = sortFieldMap[sortBy] || 'checkIn';
     const validSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-    // ── Year / month / search filter params ──
+    // ── Year / month / day / search filter params ──
     const now = new Date();
-    const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
+    const isInitialLoad = req.query.year === undefined && req.query.month === undefined && req.query.day === undefined;
     const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year) || null);
     const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month) || null);  // 1-based (1 = Jan)
+    const filterDay = parseInt(req.query.day) || null;
     const activeTab = req.query.tab || 'active'; // active | cancelled | archive
     const searchQuery = (req.query.search || '').trim();
 
@@ -135,22 +136,36 @@ export async function adminReservations(req, res) {
 
     // ── Build date-range WHERE clause ──
     function buildDateWhere() {
-      if (!filterYear && !filterMonth) return {};
+      if (!filterYear && !filterMonth && !filterDay) return {};
+      const year = filterYear || now.getFullYear();
+      if (filterMonth && filterDay) {
+        const maxDay = new Date(year, filterMonth, 0).getDate();
+        if (filterDay > maxDay) return { id: -1 };
+        const start = new Date(year, filterMonth - 1, filterDay, 0, 0, 0);
+        const end = new Date(year, filterMonth - 1, filterDay, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
       if (filterYear && filterMonth) {
         const start = new Date(filterYear, filterMonth - 1, 1);
-        const end = new Date(filterYear, filterMonth, 0, 23, 59, 59); // last day of month
+        const end = new Date(filterYear, filterMonth, 0, 23, 59, 59);
         return { checkIn: { [Op.between]: [start, end] } };
+      }
+      if (filterYear && filterDay) {
+        const start = new Date(filterYear, 0, 1);
+        const end = new Date(filterYear, 11, 31, 23, 59, 59);
+        return { [Op.and]: [{ checkIn: { [Op.between]: [start, end] } }, sequelizeWhere(fn('DAY', col('checkIn')), filterDay)] };
       }
       if (filterYear) {
         const start = new Date(filterYear, 0, 1);
         const end = new Date(filterYear, 11, 31, 23, 59, 59);
         return { checkIn: { [Op.between]: [start, end] } };
       }
-      // month without year → current year
-      const year = now.getFullYear();
-      const start = new Date(year, filterMonth - 1, 1);
-      const end = new Date(year, filterMonth, 0, 23, 59, 59);
-      return { checkIn: { [Op.between]: [start, end] } };
+      if (filterMonth) {
+        const start = new Date(year, filterMonth - 1, 1);
+        const end = new Date(year, filterMonth, 0, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
+      return sequelizeWhere(fn('DAY', col('checkIn')), filterDay);
     }
     const dateWhere = buildDateWhere();
 
@@ -241,6 +256,8 @@ export async function adminReservations(req, res) {
     const minYear = minRow && minRow.minDate ? new Date(minRow.minDate).getFullYear() : now.getFullYear();
     const years = Array.from({ length: now.getFullYear() - minYear + 1 }, (_, i) => minYear + i).reverse();
 
+    const days = Array.from({ length: 31 }, (_, i) => i + 1);
+
     res.render("admin/reservations", {
       title: "Reservations Management | RJMBook",
       bookings: plainBookings,
@@ -259,9 +276,11 @@ export async function adminReservations(req, res) {
       // filter state
       filterYear: filterYear || '',
       filterMonth: filterMonth || '',
+      filterDay: filterDay || '',
       searchQuery,
       activeTab,
       years,
+      days,
       currentSort: { sortBy, sortOrder: validSortOrder }
     });
   } catch (err) {

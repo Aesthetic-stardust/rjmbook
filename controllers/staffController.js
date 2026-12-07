@@ -91,27 +91,43 @@ export async function staffReservations(req, res) {
 
     // ── Year / month filter params (default to current month on initial load) ──
     const now = new Date();
-    const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
+    const isInitialLoad = req.query.year === undefined && req.query.month === undefined && req.query.day === undefined;
     const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year, 10) || null);
     const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month, 10) || null);
+    const filterDay = parseInt(req.query.day, 10) || null;
     const searchQuery = (req.query.search || '').trim();
 
     function buildDateWhere() {
-      if (!filterYear && !filterMonth) return {};
+      if (!filterYear && !filterMonth && !filterDay) return {};
+      const year = filterYear || now.getFullYear();
+      if (filterMonth && filterDay) {
+        const maxDay = new Date(year, filterMonth, 0).getDate();
+        if (filterDay > maxDay) return { id: -1 };
+        const start = new Date(year, filterMonth - 1, filterDay, 0, 0, 0);
+        const end = new Date(year, filterMonth - 1, filterDay, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
       if (filterYear && filterMonth) {
         const start = new Date(filterYear, filterMonth - 1, 1);
         const end = new Date(filterYear, filterMonth, 0, 23, 59, 59);
         return { checkIn: { [Op.between]: [start, end] } };
+      }
+      if (filterYear && filterDay) {
+        const start = new Date(filterYear, 0, 1);
+        const end = new Date(filterYear, 11, 31, 23, 59, 59);
+        return { [Op.and]: [{ checkIn: { [Op.between]: [start, end] } }, sequelizeWhere(fn('DAY', col('checkIn')), filterDay)] };
       }
       if (filterYear) {
         const start = new Date(filterYear, 0, 1);
         const end = new Date(filterYear, 11, 31, 23, 59, 59);
         return { checkIn: { [Op.between]: [start, end] } };
       }
-      const year = now.getFullYear();
-      const start = new Date(year, filterMonth - 1, 1);
-      const end = new Date(year, filterMonth, 0, 23, 59, 59);
-      return { checkIn: { [Op.between]: [start, end] } };
+      if (filterMonth) {
+        const start = new Date(year, filterMonth - 1, 1);
+        const end = new Date(year, filterMonth, 0, 23, 59, 59);
+        return { checkIn: { [Op.between]: [start, end] } };
+      }
+      return sequelizeWhere(fn('DAY', col('checkIn')), filterDay);
     }
     const dateWhere = buildDateWhere();
 
@@ -188,6 +204,7 @@ export async function staffReservations(req, res) {
 
     const minYear = minRow && minRow.minDate ? new Date(minRow.minDate).getFullYear() : now.getFullYear();
     const years = Array.from({ length: now.getFullYear() - minYear + 1 }, (_, i) => minYear + i).reverse();
+    const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
     const totalPages = Math.ceil(filteredTotal / PAGE_SIZE) || 1;
     const pagination = {
@@ -217,8 +234,10 @@ export async function staffReservations(req, res) {
       statusFilter,
       filterYear: filterYear || '',
       filterMonth: filterMonth || '',
+      filterDay: filterDay || '',
       searchQuery,
       years,
+      days,
       currentSort: { sortBy, sortOrder: validSortOrder }
     });
   } catch (err) {
