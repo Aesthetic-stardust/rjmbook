@@ -663,42 +663,55 @@ export async function showBooking(req, res) {
       raw: true
     });
 
-    const statusTimeline = [
-      {
-        label: "Booking Created",
-        message: `Booking #${booking.id} was submitted (Pending).`,
-        timestamp: fmtTimelineDate(booking.createdAt),
-        badgeClass: "bg-teal-100 text-teal-700",
-        dotClass: "bg-teal-100 text-teal-600",
-        icon: "fa-calendar-plus"
-      }
-    ];
-
-    const seenTypes = new Set();
+    const notifByType = {};
     for (const n of notifications) {
-      const meta = typeMeta[n.type] || typeMeta.pending;
-      seenTypes.add(n.type);
-      statusTimeline.push({
-        label: meta.label,
-        message: n.message,
-        timestamp: fmtTimelineDate(n.createdAt),
-        badgeClass: meta.badgeClass,
-        dotClass: meta.dotClass,
-        icon: meta.icon
-      });
+      if (!notifByType[n.type]) notifByType[n.type] = n;
     }
 
-    if (booking.status && booking.status !== "pending" && !seenTypes.has(booking.status)) {
-      const meta = typeMeta[booking.status] || typeMeta.pending;
-      statusTimeline.push({
+    const stageOrder = ["pending", "confirmed", "checked_in", "checked_out"];
+    let targetStages;
+    if (booking.status === "cancelled") {
+      targetStages = ["pending"];
+      if (notifByType.confirmed) targetStages.push("confirmed");
+      if (notifByType.checked_in) targetStages.push("checked_in");
+      targetStages.push("cancelled");
+    } else {
+      const idx = stageOrder.indexOf(booking.status);
+      targetStages = idx >= 0 ? stageOrder.slice(0, idx + 1) : ["pending"];
+    }
+
+    const defaultMessages = {
+      pending:     `Booking #${booking.id} was submitted (Pending).`,
+      confirmed:   `Booking #${booking.id} was confirmed.`,
+      checked_in:  `Guest checked in for Booking #${booking.id}.`,
+      checked_out: booking.earlyCheckoutDate
+        ? `Guest checked out early on ${booking.earlyCheckoutDate}.`
+        : `Guest checked out for Booking #${booking.id}.`,
+      cancelled:   booking.cancellationReason
+        ? `Booking #${booking.id} was cancelled. Reason: ${booking.cancellationReason}`
+        : `Booking #${booking.id} was cancelled.`
+    };
+
+    const statusTimeline = targetStages.map((stage) => {
+      const meta = typeMeta[stage] || typeMeta.pending;
+      const n = notifByType[stage];
+      let ts = n ? n.createdAt : null;
+      if (!ts) {
+        if (stage === "pending") ts = booking.createdAt;
+        else if (stage === booking.status) ts = booking.updatedAt;
+        else if (stage === "confirmed") ts = booking.createdAt;
+        else if (stage === "checked_in") ts = booking.checkIn ? `${String(booking.checkIn).slice(0, 10)}T14:00:00+08:00` : booking.updatedAt;
+        else ts = booking.updatedAt;
+      }
+      return {
         label: meta.label,
-        message: `Booking status updated to ${meta.label}.`,
-        timestamp: fmtTimelineDate(booking.updatedAt),
+        message: n ? n.message : defaultMessages[stage],
+        timestamp: fmtTimelineDate(ts),
         badgeClass: meta.badgeClass,
         dotClass: meta.dotClass,
         icon: meta.icon
-      });
-    }
+      };
+    });
 
     res.render(view, {
       title: "Booking Details | RJM Beach Resort",
