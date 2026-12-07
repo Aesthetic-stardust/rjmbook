@@ -365,18 +365,6 @@
               </div>
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 text-sm text-gray-600">
-                  <div class="w-2.5 h-2.5 rounded-full bg-gray-400"></div> Neutral
-                </div>
-                <div class="flex items-center gap-2">
-                  <div class="w-24 h-2 rounded-full bg-gray-100 overflow-hidden">
-                    <div class="h-full rounded-full bg-gray-400 transition-all"
-                         style="width:{{#if totalFeedback}}{{divide (multiply neutralFeedback 100) totalFeedback}}{{else}}0{{/if}}%"></div>
-                  </div>
-                  <span class="text-sm font-bold text-gray-500 w-6 text-right">{{neutralFeedback}}</span>
-                </div>
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-sm text-gray-600">
                   <div class="w-2.5 h-2.5 rounded-full bg-red-500"></div> Negative
                 </div>
                 <div class="flex items-center gap-2">
