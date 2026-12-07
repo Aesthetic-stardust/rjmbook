@@ -164,9 +164,17 @@
                 <div class="flex items-center gap-2 text-gray-500 text-sm">
                   <i class="fa-solid fa-users text-teal-500 w-4 text-center"></i> Guests
                 </div>
-                <p class="font-semibold text-gray-800 text-sm">
-                  {{booking.adults}} Adult(s){{#if booking.children}}, {{booking.children}} Child(ren){{/if}}
-                </p>
+                <div class="flex items-center gap-2">
+                  <p class="font-semibold text-gray-800 text-sm">
+                    {{booking.adults}} Adult(s){{#if booking.children}}, {{booking.children}} Child(ren){{/if}}
+                  </p>
+                  {{#unless (or (eq booking.status 'cancelled') (eq booking.status 'checked_out'))}}
+                  <button type="button" onclick="openEditGuestsModal()"
+                          class="text-xs font-semibold text-teal-600 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded-lg transition">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                  </button>
+                  {{/unless}}
+                </div>
               </div>
 
               <div class="flex items-start justify-between py-3 border-b border-gray-50">
@@ -520,7 +528,90 @@ document.getElementById('verifyPaymentModal')?.addEventListener('click', functio
   if (e.target === this) closeVerifyModal();
 });
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') closeVerifyModal();
+  if (e.key === 'Escape') {
+    closeVerifyModal();
+    closeEditGuestsModal();
+  }
 });
+
+function openEditGuestsModal() {
+  document.getElementById('editGuestsError')?.classList.add('hidden');
+  document.getElementById('editGuestsModal')?.classList.remove('hidden');
+}
+
+function closeEditGuestsModal() {
+  document.getElementById('editGuestsModal')?.classList.add('hidden');
+}
+
+async function saveBookingGuests() {
+  const adults   = parseInt(document.getElementById('editAdultsInput')?.value || 1, 10);
+  const children = parseInt(document.getElementById('editChildrenInput')?.value || 0, 10);
+  const errEl    = document.getElementById('editGuestsError');
+  const btn      = document.getElementById('saveGuestsBtn');
+  if (errEl) errEl.classList.add('hidden');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Saving...'; }
+
+  try {
+    const res  = await fetch('/bookings/{{booking.id}}/guests', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adults, children })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      window.location.reload();
+    } else {
+      if (errEl) { errEl.textContent = data.error || 'Failed to update guests.'; errEl.classList.remove('hidden'); }
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Save Guests'; }
+    }
+  } catch (err) {
+    if (errEl) { errEl.textContent = 'Error: ' + err.message; errEl.classList.remove('hidden'); }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Save Guests'; }
+  }
+}
 </script>
+
+<!-- Edit Guests Modal -->
+<div id="editGuestsModal"
+     class="hidden fixed inset-0 z-[520] flex items-center justify-center p-4"
+     style="background: rgba(15,23,42,.65); backdrop-filter: blur(6px);">
+  <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-fade-in-up">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 bg-teal-100 text-teal-700">
+        <i class="fa-solid fa-users"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-gray-800">Update Guest Count</h3>
+        <p class="text-xs text-gray-500">Recalculates entrance fees (₱100/extra guest) &amp; total automatically.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div>
+        <label class="text-xs font-semibold text-gray-600 block mb-1">Adults</label>
+        <input type="number" id="editAdultsInput" value="{{booking.adults}}" min="1"
+               class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-gray-600 block mb-1">Children</label>
+        <input type="number" id="editChildrenInput" value="{{booking.children}}" min="0"
+               class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+      </div>
+    </div>
+
+    <p id="editGuestsError" class="hidden text-xs text-red-600 font-medium mb-3"></p>
+
+    <div class="flex gap-2">
+      <button type="button" onclick="closeEditGuestsModal()"
+              class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+        Cancel
+      </button>
+      <button type="button" id="saveGuestsBtn" onclick="saveBookingGuests()"
+              class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition"
+              style="background: linear-gradient(135deg,#0d9488,#0891b2);">
+        <i class="fa-solid fa-check mr-1"></i>Save Guests
+      </button>
+    </div>
+  </div>
+</div>
 </body>

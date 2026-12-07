@@ -19,7 +19,8 @@ import {
   handleMayaWebhook,
   manualPaymentPage,
   submitPaymentProof,
-  verifyBookingPayment
+  verifyBookingPayment,
+  updateBookingGuests
 } from "../controllers/bookingController.js";
 
 const router = express.Router();
@@ -124,6 +125,7 @@ router.get("/:id", isAuthenticated, showBooking);
 router.get("/", isStaff, listBookings);
 router.post("/", isAuthenticated, createBooking);
 router.patch("/:id", isAuthenticated, updateBooking);
+router.patch("/:id/guests", isAuthenticated, updateBookingGuests);
 router.delete("/:id", isAuthenticated, deleteBooking);
 
 export default router;

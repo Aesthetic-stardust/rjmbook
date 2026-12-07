@@ -851,6 +851,105 @@ export async function updateBooking(req, res) {
 }
 
 /**
+ * Update guest count (adults/children) on check-in day or before and recalculate totalAmount
+ */
+export async function updateBookingGuests(req, res) {
+  try {
+    if (req.session.role !== "admin" && req.session.role !== "staff") {
+      return res.status(403).json({ success: false, error: "Access denied" });
+    }
+
+    const booking = await Booking.findByPk(req.params.id, {
+      include: [{ model: Room, include: [RoomType] }]
+    });
+    if (!booking) {
+      return res.status(404).json({ success: false, error: "Booking not found" });
+    }
+    if (["cancelled", "checked_out"].includes(booking.status)) {
+      return res.status(400).json({ success: false, error: "Cannot edit guests on a cancelled or checked-out booking." });
+    }
+
+    const newAdults = parseInt(req.body.adults, 10);
+    const newChildren = parseInt(req.body.children, 10);
+    if (isNaN(newAdults) || newAdults < 1 || isNaN(newChildren) || newChildren < 0) {
+      return res.status(400).json({ success: false, error: "Adults must be at least 1 and children cannot be negative." });
+    }
+
+    const rt = booking.Room?.RoomType;
+    const isCottage = rt?.category === "cottage";
+    let baseAmount = 0;
+    if (isCottage) {
+      baseAmount = parseFloat(rt?.basePricePerNight || 0);
+    } else if (booking.rateType === "day") {
+      baseAmount = 700;
+    } else {
+      const days = Math.max(1, Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / (24 * 60 * 60 * 1000)));
+      baseAmount = days * parseFloat(rt?.basePricePerNight || 0);
+    }
+
+    const FEE = 100;
+    let extraFee = 0;
+    let roomNotes = "";
+    const totalGuests = newAdults + newChildren;
+
+    if (isCottage) {
+      extraFee = totalGuests * FEE;
+      roomNotes = `• Flat rate (9:00 AM – 10:00 PM): ₱${rt?.basePricePerNight}\n`;
+      roomNotes += `• Entrance fees (${newAdults} adult(s) + ${newChildren} child(ren) × ₱100): ₱${extraFee}\n`;
+      roomNotes += "• Entrance fees included in total.";
+    } else if (rt?.poolFeesIncluded === false) {
+      roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
+    } else {
+      const FREE_GUESTS = 2;
+      const freeAdults = Math.min(newAdults, FREE_GUESTS);
+      const freeRemaining = Math.max(0, FREE_GUESTS - freeAdults);
+      const extraAdults = Math.max(0, newAdults - freeAdults);
+      const extraChildren = Math.max(0, newChildren - freeRemaining);
+      extraFee = (extraAdults + extraChildren) * FEE;
+
+      const shortLine = String(booking.roomNotes || "")
+        .split("\n")
+        .find((l) => /Short-Time Stay/i.test(l));
+      roomNotes = shortLine ? `${shortLine}\n` : "";
+      roomNotes += `✓ Entrance fee: first ${FREE_GUESTS} guests are FREE.\n`;
+      if (extraFee > 0) {
+        if (extraAdults > 0) roomNotes += `• +${extraAdults} extra adult(s) × ₱100 = ₱${extraAdults * FEE}\n`;
+        if (extraChildren > 0) roomNotes += `• +${extraChildren} extra child(ren) × ₱100 = ₱${extraChildren * FEE}\n`;
+        roomNotes += `• Extra entrance fees: ₱${extraFee} included in total.`;
+      } else {
+        roomNotes += `• All ${totalGuests} guest(s) covered — no extra entrance fees.`;
+      }
+    }
+
+    const linkedLine = String(booking.roomNotes || "")
+      .split("\n")
+      .find((l) => /Linked with/i.test(l));
+    if (linkedLine) roomNotes += `\n${linkedLine}`;
+
+    const newTotal = parseFloat((baseAmount + extraFee).toFixed(2));
+    booking.adults = newAdults;
+    booking.children = newChildren;
+    booking.totalAmount = newTotal;
+    booking.roomNotes = roomNotes;
+    await booking.save();
+
+    writeAuditLog(req, {
+      action: "BOOKING_GUESTS_UPDATED",
+      module: "bookings",
+      description: `Booking #${booking.id} guests updated to ${newAdults} adult(s), ${newChildren} child(ren); total ₱${newTotal.toFixed(2)}`,
+      targetId: booking.id,
+      targetType: "Booking",
+      status: "success"
+    });
+
+    res.json({ success: true, adults: newAdults, children: newChildren, totalAmount: newTotal });
+  } catch (err) {
+    console.error("[updateBookingGuests] Error:", err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+/**
  * Get customer's reservations (current and history)
  */
 export async function customerReservations(req, res) {
