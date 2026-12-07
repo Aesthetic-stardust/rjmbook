@@ -624,10 +624,15 @@
       if (extraRowEl) extraRowEl.classList.toggle('hidden', !b.poolIncluded);
       if (extraLabelEl) extraLabelEl.textContent = b.extraCount > 0 ? `Additional Guests (${b.extraCount} extra)` : 'Additional Guests (First 2 free)';
     } else {
+      const adults   = parseInt(form.adults?.value || 1, 10);
+      const children = parseInt(form.children?.value || 0, 10);
+      const guests   = adults + children;
       base = parseFloat(radio.getAttribute('data-total') || 0);
-      total = base;
+      extra = guests * 100;
+      total = base + extra;
       if (baseLabelEl) baseLabelEl.textContent = 'Cottage Rate (9:00 AM – 10:00 PM)';
-      if (extraRowEl) extraRowEl.classList.add('hidden');
+      if (extraRowEl) extraRowEl.classList.remove('hidden');
+      if (extraLabelEl) extraLabelEl.textContent = `Entrance Fees (${guests} guest${guests !== 1 ? 's' : ''} × ₱100)`;
     }
 
     document.getElementById('walkin-base-display').textContent  = fmt(base);

@@ -440,10 +440,15 @@ export async function createBooking(req, res) {
     let extraChildren = 0;
 
     const totalGuests = (parseInt(adults, 10) || 1) + (parseInt(children, 10) || 0);
+    const adultCount = parseInt(adults, 10) || 1;
+    const childrenCount = parseInt(children, 10) || 0;
 
-    if (room.RoomType?.category !== 'cottage' && room.RoomType?.poolFeesIncluded !== false) {
-      const adultCount = parseInt(adults, 10) || 1;
-      const childrenCount = parseInt(children, 10) || 0;
+    if (room.RoomType?.category === 'cottage') {
+      extraAdults = adultCount;
+      extraChildren = childrenCount;
+      extraEntranceFeeTotal = (adultCount + childrenCount) * ENTRANCE_FEE_PER_EXTRA_ADULT;
+      totalAmount += extraEntranceFeeTotal;
+    } else if (room.RoomType?.poolFeesIncluded !== false) {
       // First FREE_GUESTS guests (adults first) are included
       const freeAdults = Math.min(adultCount, FREE_GUESTS);
       const freeRemaining = Math.max(0, FREE_GUESTS - freeAdults);
@@ -457,9 +462,9 @@ export async function createBooking(req, res) {
     let roomNotes = "";
 
     if (room.RoomType?.category === 'cottage') {
-      roomNotes = "⚠️ COTTAGE PRICING: Booking does NOT include entrance fee.\n";
-      roomNotes += `• Flat rate (9:00 AM – 10:00 PM): ₱${room.RoomType?.basePricePerNight}\n`;
-      roomNotes += "• Entrance fees must be arranged separately.";
+      roomNotes = `• Flat rate (9:00 AM – 10:00 PM): ₱${room.RoomType?.basePricePerNight}\n`;
+      roomNotes += `• Entrance fees (${adultCount} adult(s) + ${childrenCount} child(ren) × ₱100): ₱${extraEntranceFeeTotal}\n`;
+      roomNotes += "• Entrance fees included in total.";
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
     } else {

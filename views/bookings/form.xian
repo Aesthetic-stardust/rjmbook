@@ -676,9 +676,9 @@
                 <span class="font-semibold text-gray-800 text-sm">${r.roomNumber}</span>
                 <span class="text-gray-500 text-sm">— ${r.RoomType?.name || ''}</span>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5">24-hour rate</p>
+              <p class="text-xs text-gray-400 mt-0.5">9:00 AM – 10:00 PM · +₱100/adult &amp; child</p>
             </div>
-            <span class="font-bold text-amber-600 text-sm flex-shrink-0">₱${price.toFixed(2)}</span>`;
+            <span class="font-bold text-amber-600 text-sm flex-shrink-0 cottage-price-label">₱${price.toFixed(2)}</span>`;
           availabilityList.appendChild(el);
         });
 
@@ -824,6 +824,13 @@
       return base + (extraAdults * 100) + (extraChildren * 100);
     }
 
+    function calcCottageTotal(radio) {
+      const base     = parseFloat(radio.getAttribute('data-base') || radio.getAttribute('data-total') || 0);
+      const adults   = parseInt(form.adults?.value || 1, 10);
+      const children = parseInt(form.children?.value || 0, 10);
+      return base + ((adults + children) * 100);
+    }
+
     function refreshPriceDisplay() {
       const radio = form.querySelector('input[name="selectedRoom"]:checked');
       if (!radio) return;
@@ -834,7 +841,9 @@
         const lbl = radio.closest('label')?.querySelector('.room-price-label');
         if (lbl) lbl.textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2 });
       } else {
-        total = parseFloat(radio.getAttribute('data-base') || radio.getAttribute('data-total') || 0);
+        total = calcCottageTotal(radio);
+        const lbl = radio.closest('label')?.querySelector('.cottage-price-label');
+        if (lbl) lbl.textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2 });
       }
       priceSummary.classList.remove('hidden');
       priceDisplay.textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2 });
