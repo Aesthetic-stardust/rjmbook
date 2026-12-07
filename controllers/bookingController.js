@@ -52,7 +52,7 @@ export async function bookingForm(req, res) {
 
     const [setting] = await PaymentSetting.findOrCreate({
       where: { id: 1 },
-      defaults: { downPaymentPercent: 0 }
+      defaults: { downPaymentPercent: 100, paymentTimeoutHours: 6 }
     });
 
     res.render("bookings/form", {
@@ -113,6 +113,10 @@ function getBookingWindowMs({ checkIn, checkOut, category, rateType, shortStaySt
 
 function windowsOverlap(a, b) {
   return a.start < b.end && b.start < a.end;
+}
+
+function getManilaToday() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 // Resort hours: 9:00 AM – 10:00 PM (09:00 – 22:00). A 3-hour stay must start between 09:00 and 19:00.
@@ -370,25 +374,32 @@ export async function createBooking(req, res) {
     if (room.RoomType?.linkedRoomId) {
       const linkedRoomType = await RoomType.findByPk(room.RoomType.linkedRoomId);
       if (linkedRoomType) {
-        // Find rooms of the linked type
         const linkedRooms = await Room.findAll({
-          where: { roomTypeId: linkedRoomType.id }
+          where: { roomTypeId: linkedRoomType.id },
+          attributes: ["id"]
         });
-
-        // Check if any linked rooms are booked during this period
-        for (const linkedRoom of linkedRooms) {
-          const conflictingBooking = await Booking.findOne({
+        const linkedRoomIds = linkedRooms.map(r => r.id);
+        if (linkedRoomIds.length > 0) {
+          const candidateLinkedBookings = await Booking.findAll({
             where: {
-              roomId: linkedRoom.id,
+              roomId: { [Op.in]: linkedRoomIds },
               status: { [Op.notIn]: ["cancelled"] },
-              [Op.or]: [
-                { checkIn: { [Op.between]: [cIn, cOut] } },
-                { checkOut: { [Op.between]: [cIn, cOut] } }
-              ]
-            }
+              checkIn: { [Op.lte]: cOut },
+              checkOut: { [Op.gte]: cIn }
+            },
+            attributes: ["id", "checkIn", "checkOut", "rateType", "roomNotes"]
           });
-
-          if (conflictingBooking) {
+          const hasLinkedConflict = candidateLinkedBookings.some((b) => {
+            const bWindow = getBookingWindowMs({
+              checkIn: b.checkIn,
+              checkOut: b.checkOut,
+              category: linkedRoomType.category,
+              rateType: b.rateType,
+              roomNotes: b.roomNotes
+            });
+            return windowsOverlap(bWindow, reqWindow);
+          });
+          if (hasLinkedConflict) {
             return res.status(409).json({
               error: `Cannot book ${room.RoomType.name}. The linked room (${linkedRoomType.name}) is already booked for these dates.`
             });
@@ -487,7 +498,7 @@ export async function createBooking(req, res) {
     // Online guest bookings: read the global PaymentSetting to determine how
     // much (0%, 5%, 50%, or 100%) the customer must pay via QR right now.
     const isAdminOrStaff = req.session.role === 'admin' || req.session.role === 'staff';
-    const manilaToday = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const manilaToday = getManilaToday();
 
     const [setting] = await PaymentSetting.findOrCreate({
       where: { id: 1 },
@@ -753,8 +764,8 @@ export async function updateBooking(req, res) {
 
     // Prevent confirming a pending booking whose check-in date has already passed
     if (status === 'confirmed' && booking.status === 'pending') {
-      const today = new Date().toISOString().slice(0, 10);
-      const bookingCheckIn = new Date(booking.checkIn).toISOString().slice(0, 10);
+      const today = getManilaToday();
+      const bookingCheckIn = String(booking.checkIn).slice(0, 10);
       if (bookingCheckIn < today) {
         return res.status(400).json({
           success: false,
@@ -765,8 +776,8 @@ export async function updateBooking(req, res) {
 
     // Prevent check-in before the actual check-in date
     if (status === 'checked_in') {
-      const today = new Date().toISOString().slice(0, 10);
-      const bookingCheckIn = new Date(booking.checkIn).toISOString().slice(0, 10);
+      const today = getManilaToday();
+      const bookingCheckIn = String(booking.checkIn).slice(0, 10);
       if (today < bookingCheckIn) {
         return res.status(400).json({
           success: false,
@@ -874,7 +885,7 @@ export async function customerReservations(req, res) {
     const pastReservations = await Booking.findAll({
       where: {
         guestId: { [Op.in]: guestIds },
-        status: { [Op.in]: ["completed", "checked_out", "cancelled"] }
+        status: { [Op.in]: ["checked_out", "cancelled"] }
       },
       include: [
         { model: Room, include: [RoomType] },
@@ -952,11 +963,11 @@ export async function reservationHistory(req, res) {
         order: [["checkIn", "ASC"]]
       });
 
-      // Get history bookings (completed, early checkout, cancelled, checked out)
+      // Get history bookings (checked out, including early checkout, and cancelled)
       pastReservations = await Booking.findAll({
         where: {
           guestId: { [Op.in]: guestIds },
-          status: { [Op.in]: ["completed", "early_checkout", "cancelled", "checked_out"] }
+          status: { [Op.in]: ["checked_out", "cancelled"] }
         },
         include: [
           { model: Room, include: [RoomType] },
@@ -993,7 +1004,7 @@ export async function reservationHistory(req, res) {
         ).sort((a, b) => new Date(a.checkIn) - new Date(b.checkIn));
 
         pastReservations = bookingsViaEmail.filter(b =>
-          ["completed", "early_checkout", "cancelled", "checked_out"].includes(b.status)
+          ["checked_out", "cancelled"].includes(b.status)
         ).sort((a, b) => new Date(b.checkIn) - new Date(a.checkIn));
       }
     }

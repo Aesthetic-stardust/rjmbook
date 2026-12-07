@@ -167,7 +167,7 @@ export async function staffReservations(req, res) {
       confirmed:  { status: 'confirmed' },
       checked_in: { status: 'checked_in' },
       cancelled:  { status: 'cancelled' },
-      completed:  { status: { [Op.in]: ['checked_out', 'early_checkout'] } }
+      completed:  { status: 'checked_out' }
     };
     const where = { ...dateWhere, ...searchWhere, ...(statusWhereMap[statusFilter] || {}) };
 
@@ -185,7 +185,7 @@ export async function staffReservations(req, res) {
       Booking.count({ where: { ...dateWhere, status: 'confirmed' } }),
       Booking.count({ where: { ...dateWhere, status: 'pending' } }),
       Booking.count({ where: { ...dateWhere, status: 'cancelled' } }),
-      Booking.count({ where: { ...dateWhere, status: { [Op.in]: ['checked_out', 'early_checkout'] } } }),
+      Booking.count({ where: { ...dateWhere, status: 'checked_out' } }),
       Booking.count({ where: { ...dateWhere, status: 'checked_in' } }),
       Booking.findAndCountAll({
         where,
