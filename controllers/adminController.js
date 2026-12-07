@@ -1,5 +1,5 @@
 import { Booking, Room, RoomType, Guest, User, Feedback, PaymentSetting } from "../models/index.js";
-import { Op, fn, col } from "sequelize";
+import { Op, fn, col, where as sequelizeWhere } from "sequelize";
 
 export async function adminDashboard(req, res) {
   try {
@@ -120,12 +120,13 @@ export async function adminReservations(req, res) {
     const sortField = sortFieldMap[sortBy] || 'checkIn';
     const validSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-    // ── Year / month filter params ──
+    // ── Year / month / search filter params ──
     const now = new Date();
     const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
     const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year) || null);
     const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month) || null);  // 1-based (1 = Jan)
     const activeTab = req.query.tab || 'active'; // active | cancelled | archive
+    const searchQuery = (req.query.search || '').trim();
 
     // ── Page params (per-tab) ──
     const activePage = Math.max(1, parseInt(req.query.activePage) || 1);
@@ -153,36 +154,59 @@ export async function adminReservations(req, res) {
     }
     const dateWhere = buildDateWhere();
 
+    // ── Search WHERE clause (guest name, email, room, room type, or #ID) ──
+    function buildSearchWhere(qText) {
+      if (!qText) return {};
+      const q = `%${qText}%`;
+      const conditions = [
+        { '$Guest.firstName$': { [Op.like]: q } },
+        { '$Guest.lastName$': { [Op.like]: q } },
+        { '$Guest.email$': { [Op.like]: q } },
+        { '$Room.roomNumber$': { [Op.like]: q } },
+        { '$Room.RoomType.name$': { [Op.like]: q } },
+        sequelizeWhere(fn('CONCAT', col('Guest.firstName'), ' ', col('Guest.lastName')), { [Op.like]: q })
+      ];
+      const cleanedId = qText.replace(/^#/, '');
+      if (/^\d+$/.test(cleanedId)) {
+        conditions.push({ id: parseInt(cleanedId, 10) });
+      }
+      return { [Op.or]: conditions };
+    }
+    const searchWhere = buildSearchWhere(searchQuery);
+
     // ── Active bookings with pagination ──
-    const activeWhere = { status: { [Op.in]: ['pending', 'confirmed', 'checked_in'] }, ...dateWhere };
+    const activeWhere = { status: { [Op.in]: ['pending', 'confirmed', 'checked_in'] }, ...dateWhere, ...searchWhere };
     const { count: activeTotal, rows: activeRows } = await Booking.findAndCountAll({
       where: activeWhere,
       order: [[sortField, validSortOrder]],
       limit: PAGE_SIZE,
       offset: (activePage - 1) * PAGE_SIZE,
       include: [{ model: Room, include: [RoomType] }, { model: Guest }],
+      subQuery: false,
       distinct: true
     });
 
     // ── Cancelled bookings with pagination ──
-    const cancelledWhere = { status: 'cancelled', ...dateWhere };
+    const cancelledWhere = { status: 'cancelled', ...dateWhere, ...searchWhere };
     const { count: cancelledTotal, rows: cancelledRows } = await Booking.findAndCountAll({
       where: cancelledWhere,
       order: [['updatedAt', 'DESC']],
       limit: PAGE_SIZE,
       offset: (cancelledPage - 1) * PAGE_SIZE,
       include: [{ model: Room, include: [RoomType] }, { model: Guest }],
+      subQuery: false,
       distinct: true
     });
 
     // ── Archive (checked_out) bookings with pagination ──
-    const archiveWhere = { status: 'checked_out', ...dateWhere };
+    const archiveWhere = { status: 'checked_out', ...dateWhere, ...searchWhere };
     const { count: archiveTotal, rows: archiveRows } = await Booking.findAndCountAll({
       where: archiveWhere,
       order: [['checkOut', 'DESC']],
       limit: PAGE_SIZE,
       offset: (archivePage - 1) * PAGE_SIZE,
       include: [{ model: Room, include: [RoomType] }, { model: Guest }],
+      subQuery: false,
       distinct: true
     });
 
@@ -235,6 +259,7 @@ export async function adminReservations(req, res) {
       // filter state
       filterYear: filterYear || '',
       filterMonth: filterMonth || '',
+      searchQuery,
       activeTab,
       years,
       currentSort: { sortBy, sortOrder: validSortOrder }

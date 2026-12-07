@@ -3,7 +3,7 @@
   Handles staff dashboard, reservations management, guest lookup, and walk-in booking.
 */
 import { Booking, Room, RoomType, Guest, Notification, Feedback, PaymentSetting } from "../models/index.js";
-import { Op } from "sequelize";
+import { Op, fn, col, where as sequelizeWhere } from "sequelize";
 
 // ── Staff Dashboard ──────────────────────────────────────────────────────────
 export async function staffDashboard(req, res) {
@@ -94,6 +94,7 @@ export async function staffReservations(req, res) {
     const isInitialLoad = req.query.year === undefined && req.query.month === undefined;
     const filterYear = isInitialLoad ? now.getFullYear() : (parseInt(req.query.year, 10) || null);
     const filterMonth = isInitialLoad ? (now.getMonth() + 1) : (parseInt(req.query.month, 10) || null);
+    const searchQuery = (req.query.search || '').trim();
 
     function buildDateWhere() {
       if (!filterYear && !filterMonth) return {};
@@ -126,6 +127,25 @@ export async function staffReservations(req, res) {
     const sortField = sortFieldMap[sortBy] || 'checkIn';
     const validSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
+    function buildSearchWhere(qText) {
+      if (!qText) return {};
+      const q = `%${qText}%`;
+      const conditions = [
+        { '$Guest.firstName$': { [Op.like]: q } },
+        { '$Guest.lastName$': { [Op.like]: q } },
+        { '$Guest.email$': { [Op.like]: q } },
+        { '$Room.roomNumber$': { [Op.like]: q } },
+        { '$Room.RoomType.name$': { [Op.like]: q } },
+        sequelizeWhere(fn('CONCAT', col('Guest.firstName'), ' ', col('Guest.lastName')), { [Op.like]: q })
+      ];
+      const cleanedId = qText.replace(/^#/, '');
+      if (/^\d+$/.test(cleanedId)) {
+        conditions.push({ id: parseInt(cleanedId, 10) });
+      }
+      return { [Op.or]: conditions };
+    }
+    const searchWhere = buildSearchWhere(searchQuery);
+
     const statusWhereMap = {
       pending:    { status: 'pending' },
       confirmed:  { status: 'confirmed' },
@@ -133,9 +153,8 @@ export async function staffReservations(req, res) {
       cancelled:  { status: 'cancelled' },
       completed:  { status: { [Op.in]: ['checked_out', 'early_checkout'] } }
     };
-    const where = { ...dateWhere, ...(statusWhereMap[statusFilter] || {}) };
+    const where = { ...dateWhere, ...searchWhere, ...(statusWhereMap[statusFilter] || {}) };
 
-    const { fn, col } = await import("sequelize");
     const [
       totalBookings,
       confirmedCount,
@@ -161,6 +180,7 @@ export async function staffReservations(req, res) {
           { model: Room, include: [RoomType] },
           { model: Guest }
         ],
+        subQuery: false,
         distinct: true
       }),
       Booking.findOne({ attributes: [[fn('MIN', col('checkIn')), 'minDate']], raw: true })
@@ -197,6 +217,7 @@ export async function staffReservations(req, res) {
       statusFilter,
       filterYear: filterYear || '',
       filterMonth: filterMonth || '',
+      searchQuery,
       years,
       currentSort: { sortBy, sortOrder: validSortOrder }
     });

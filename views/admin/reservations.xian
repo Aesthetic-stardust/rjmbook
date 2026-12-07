@@ -100,6 +100,16 @@
           <input type="hidden" name="tab"       id="form-tab" value="{{activeTab}}">
           <input type="hidden" name="status"    id="form-status" value="">
 
+          <div class="flex flex-col gap-1 flex-1 min-w-[220px] max-w-sm">
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Search</label>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" name="search" id="filter-search" value="{{searchQuery}}"
+                     placeholder="Guest name, email, room, or #ID…"
+                     class="w-full rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:bg-white transition" />
+            </div>
+          </div>
+
           <div class="flex flex-col gap-1">
             <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Year</label>
             <select name="year" id="filter-year"
@@ -139,16 +149,25 @@
             <i class="fa-solid fa-filter text-xs"></i> Apply Filter
           </button>
 
-          {{#if (or filterYear filterMonth)}}
-          <a href="/admin/reservations?year=&month=&tab={{activeTab}}"
+          {{#if (or filterYear filterMonth searchQuery)}}
+          <a href="/admin/reservations?year=&month=&search=&tab={{activeTab}}"
              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
             <i class="fa-solid fa-xmark text-xs"></i> Clear
           </a>
+          {{#if (or filterYear filterMonth)}}
           <span class="text-xs text-teal-700 font-semibold px-3 py-1.5 rounded-full"
                 style="background:rgba(13,148,136,.1);">
             <i class="fa-solid fa-calendar-check text-xs mr-1"></i>
             Filtered{{#if filterYear}}: {{filterYear}}{{/if}}{{#if filterMonth}} / {{filterMonth}}{{/if}}
           </span>
+          {{/if}}
+          {{#if searchQuery}}
+          <span class="text-xs text-teal-700 font-semibold px-3 py-1.5 rounded-full"
+                style="background:rgba(13,148,136,.1);">
+            <i class="fa-solid fa-magnifying-glass text-xs mr-1"></i>
+            "{{searchQuery}}"
+          </span>
+          {{/if}}
           {{/if}}
         </form>
 
@@ -199,19 +218,19 @@
         <!-- ── Tab Bar ── -->
         <div class="mb-5">
           <div class="flex flex-wrap gap-2" id="tab-bar">
-            <a href="?tab=active&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+            <a href="?tab=active&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                class="tab-btn rounded-full text-sm font-semibold transition-all {{#if (eq activeTab 'active')}}text-white active-filter{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
                style="{{#if (eq activeTab 'active')}}background:linear-gradient(135deg,#0d9488,#0891b2);{{/if}} min-width:80px; padding:6px 16px;">
               <i class="fa-solid fa-list text-xs mr-1"></i>Active
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-xs font-bold {{#if (eq activeTab 'active')}}bg-white/20{{else}}bg-gray-200 text-gray-600{{/if}}">{{totalBookings}}</span>
             </a>
-            <a href="?tab=cancelled&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+            <a href="?tab=cancelled&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                class="tab-btn rounded-full text-sm font-semibold transition-all {{#if (eq activeTab 'cancelled')}}text-white active-filter{{else}}bg-red-100 text-red-800 hover:bg-red-200{{/if}}"
                style="{{#if (eq activeTab 'cancelled')}}background:linear-gradient(135deg,#ef4444,#dc2626);{{/if}} min-width:100px; padding:6px 16px;">
               <i class="fa-solid fa-ban text-xs mr-1"></i>Cancelled
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-xs font-bold {{#if (eq activeTab 'cancelled')}}bg-white/20{{else}}bg-red-200 text-red-700{{/if}}">{{cancelledCount}}</span>
             </a>
-            <a href="?tab=archive&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+            <a href="?tab=archive&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                class="tab-btn rounded-full text-sm font-semibold transition-all {{#if (eq activeTab 'archive')}}text-white active-filter{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
                style="{{#if (eq activeTab 'archive')}}background:linear-gradient(135deg,#3b82f6,#2563eb);{{/if}} min-width:90px; padding:6px 16px;">
               <i class="fa-solid fa-box-archive text-xs mr-1"></i>Archive
@@ -329,13 +348,13 @@
             </p>
             <div class="flex items-center gap-1">
               {{#if activePagination.hasPrev}}
-              <a href="?tab=active&activePage={{activePagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=active&activePage={{activePagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
               </a>
               {{/if}}
               {{#each activePagination.pages}}
-              <a href="?tab=active&activePage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
+              <a href="?tab=active&activePage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&search={{../searchQuery}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
                  {{#if this.isCurrent}}text-white{{else}}bg-white border border-gray-200 text-gray-600 hover:bg-gray-50{{/if}}"
                  style="{{#if this.isCurrent}}background:linear-gradient(135deg,#0d9488,#0891b2);{{/if}}">
@@ -343,7 +362,7 @@
               </a>
               {{/each}}
               {{#if activePagination.hasNext}}
-              <a href="?tab=active&activePage={{activePagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=active&activePage={{activePagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
               </a>
@@ -436,13 +455,13 @@
             </p>
             <div class="flex items-center gap-1">
               {{#if cancelledPagination.hasPrev}}
-              <a href="?tab=cancelled&cancelledPage={{cancelledPagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=cancelled&cancelledPage={{cancelledPagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
               </a>
               {{/if}}
               {{#each cancelledPagination.pages}}
-              <a href="?tab=cancelled&cancelledPage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
+              <a href="?tab=cancelled&cancelledPage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&search={{../searchQuery}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
                  {{#if this.isCurrent}}text-white{{else}}bg-white border border-gray-200 text-gray-600 hover:bg-gray-50{{/if}}"
                  style="{{#if this.isCurrent}}background:linear-gradient(135deg,#ef4444,#dc2626);{{/if}}">
@@ -450,7 +469,7 @@
               </a>
               {{/each}}
               {{#if cancelledPagination.hasNext}}
-              <a href="?tab=cancelled&cancelledPage={{cancelledPagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=cancelled&cancelledPage={{cancelledPagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
               </a>
@@ -542,13 +561,13 @@
             </p>
             <div class="flex items-center gap-1">
               {{#if archivePagination.hasPrev}}
-              <a href="?tab=archive&archivePage={{archivePagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=archive&archivePage={{archivePagination.prevPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
               </a>
               {{/if}}
               {{#each archivePagination.pages}}
-              <a href="?tab=archive&archivePage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
+              <a href="?tab=archive&archivePage={{this.num}}&year={{../filterYear}}&month={{../filterMonth}}&search={{../searchQuery}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
                  {{#if this.isCurrent}}text-white{{else}}bg-white border border-gray-200 text-gray-600 hover:bg-gray-50{{/if}}"
                  style="{{#if this.isCurrent}}background:linear-gradient(135deg,#3b82f6,#2563eb);{{/if}}">
@@ -556,7 +575,7 @@
               </a>
               {{/each}}
               {{#if archivePagination.hasNext}}
-              <a href="?tab=archive&archivePage={{archivePagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+              <a href="?tab=archive&archivePage={{archivePagination.nextPage}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
                  class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
               </a>

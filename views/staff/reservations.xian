@@ -96,6 +96,16 @@
         <input type="hidden" name="sortOrder" value="{{currentSort.sortOrder}}">
         <input type="hidden" name="status"    value="{{statusFilter}}">
 
+        <div class="flex flex-col gap-1 flex-1 min-w-[220px] max-w-sm">
+          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Search</label>
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" name="search" id="filter-search" value="{{searchQuery}}"
+                   placeholder="Guest name, email, room, or #ID…"
+                   class="w-full rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition" />
+          </div>
+        </div>
+
         <div class="flex flex-col gap-1">
           <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Year</label>
           <select name="year" class="rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition" style="min-width:110px;">
@@ -131,15 +141,23 @@
           <i class="fa-solid fa-filter text-xs"></i> Apply Filter
         </button>
 
-        {{#if (or filterYear filterMonth)}}
-        <a href="/staff/reservations?year=&month=&status={{statusFilter}}"
+        {{#if (or filterYear filterMonth searchQuery)}}
+        <a href="/staff/reservations?year=&month=&search=&status={{statusFilter}}"
            class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
           <i class="fa-solid fa-xmark text-xs"></i> Clear
         </a>
+        {{#if (or filterYear filterMonth)}}
         <span class="text-xs text-indigo-700 font-semibold px-3 py-1.5 rounded-full" style="background:rgba(99,102,241,.1);">
           <i class="fa-solid fa-calendar-check text-xs mr-1"></i>
           Filtered{{#if filterYear}}: {{filterYear}}{{/if}}{{#if filterMonth}} / {{filterMonth}}{{/if}}
         </span>
+        {{/if}}
+        {{#if searchQuery}}
+        <span class="text-xs text-indigo-700 font-semibold px-3 py-1.5 rounded-full" style="background:rgba(99,102,241,.1);">
+          <i class="fa-solid fa-magnifying-glass text-xs mr-1"></i>
+          "{{searchQuery}}"
+        </span>
+        {{/if}}
         {{/if}}
       </form>
 
@@ -209,32 +227,32 @@
 
       <!-- Filter buttons -->
       <div class="flex flex-wrap gap-2 mb-4">
-        <a href="?status=all&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=all&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'all')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
            style="{{#if (eq statusFilter 'all')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-list text-xs mr-1"></i>All
         </a>
-        <a href="?status=pending&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=pending&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'pending')}}text-white{{else}}bg-amber-100 text-amber-800 hover:bg-amber-200{{/if}}"
            style="{{#if (eq statusFilter 'pending')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-clock text-xs mr-1"></i>Pending
         </a>
-        <a href="?status=confirmed&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=confirmed&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'confirmed')}}text-white{{else}}bg-green-100 text-green-800 hover:bg-green-200{{/if}}"
            style="{{#if (eq statusFilter 'confirmed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-circle-check text-xs mr-1"></i>Confirmed
         </a>
-        <a href="?status=checked_in&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=checked_in&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'checked_in')}}text-white{{else}}bg-blue-100 text-blue-800 hover:bg-blue-200{{/if}}"
            style="{{#if (eq statusFilter 'checked_in')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-door-open text-xs mr-1"></i>Checked In
         </a>
-        <a href="?status=cancelled&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=cancelled&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'cancelled')}}text-white{{else}}bg-red-100 text-red-800 hover:bg-red-200{{/if}}"
            style="{{#if (eq statusFilter 'cancelled')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-circle-xmark text-xs mr-1"></i>Cancelled
         </a>
-        <a href="?status=completed&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+        <a href="?status=completed&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
            class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all {{#if (eq statusFilter 'completed')}}text-white{{else}}bg-gray-100 text-gray-700 hover:bg-gray-200{{/if}}"
            style="{{#if (eq statusFilter 'completed')}}background: linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
           <i class="fa-solid fa-door-closed text-xs mr-1"></i>Completed
@@ -374,13 +392,13 @@
         </p>
         <div class="flex items-center gap-1 flex-wrap">
           {{#if pagination.hasPrev}}
-          <a href="?page={{pagination.prevPage}}&status={{statusFilter}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+          <a href="?page={{pagination.prevPage}}&status={{statusFilter}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
              class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
             <i class="fa-solid fa-chevron-left text-xs"></i>
           </a>
           {{/if}}
           {{#each pagination.pages}}
-          <a href="?page={{this.num}}&status={{../statusFilter}}&year={{../filterYear}}&month={{../filterMonth}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
+          <a href="?page={{this.num}}&status={{../statusFilter}}&year={{../filterYear}}&month={{../filterMonth}}&search={{../searchQuery}}&sortBy={{../currentSort.sortBy}}&sortOrder={{../currentSort.sortOrder}}"
              class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
              {{#if this.isCurrent}}text-white{{else}}bg-white border border-gray-200 text-gray-600 hover:bg-gray-50{{/if}}"
              style="{{#if this.isCurrent}}background:linear-gradient(135deg,#6366f1,#8b5cf6);{{/if}}">
@@ -388,7 +406,7 @@
           </a>
           {{/each}}
           {{#if pagination.hasNext}}
-          <a href="?page={{pagination.nextPage}}&status={{statusFilter}}&year={{filterYear}}&month={{filterMonth}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
+          <a href="?page={{pagination.nextPage}}&status={{statusFilter}}&year={{filterYear}}&month={{filterMonth}}&search={{searchQuery}}&sortBy={{currentSort.sortBy}}&sortOrder={{currentSort.sortOrder}}"
              class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
             <i class="fa-solid fa-chevron-right text-xs"></i>
           </a>
