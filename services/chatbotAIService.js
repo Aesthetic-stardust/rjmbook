@@ -22,8 +22,12 @@ let cachedContext = {
 function formatRoomTypeLine(rt) {
   const category = rt.category === "cottage" ? "Cottage" : "Room";
   const basePrice = rt.basePricePerNight ? `₱${parseFloat(rt.basePricePerNight).toLocaleString()}` : "N/A";
-  const dayPrice = rt.dayPrice ? `, Day (8AM-5PM): ₱${parseFloat(rt.dayPrice).toLocaleString()}` : "";
-  const nightPrice = rt.nightPrice ? `, Night (6PM-11PM): ₱${parseFloat(rt.nightPrice).toLocaleString()}` : "";
+  const isStandardRoom = rt.category !== "cottage" && /^standard/i.test(rt.name || "");
+  const rateText = rt.category === "cottage"
+    ? `Flat rate (9:00 AM – 10:00 PM): ${basePrice}`
+    : isStandardRoom
+      ? `Overnight rate: ${basePrice} | Short Time (3 Hours, 9:00 AM – 10:00 PM): ₱700`
+      : `Rate: ${basePrice}`;
   const poolFee = rt.poolFeesIncluded ? "Pool fees included" : "Pool fees NOT included";
   const amenities = Array.isArray(rt.amenities) && rt.amenities.length > 0
     ? `Amenities: ${rt.amenities.join(", ")}`
@@ -32,7 +36,7 @@ function formatRoomTypeLine(rt) {
   const desc = rt.description ? `Description: ${rt.description}` : "";
 
   return [
-    `- ${rt.name} (${category}) | Max guests: ${rt.maxGuests} | Base rate: ${basePrice}${dayPrice}${nightPrice} | ${poolFee}`,
+    `- ${rt.name} (${category}) | Max guests: ${rt.maxGuests} | ${rateText} | ${poolFee}`,
     desc,
     amenities,
     notes,
@@ -274,7 +278,10 @@ RESORT INFORMATION:
 - Location: Tambong, Barangay Proper Bansud, Bansud, Oriental Mindoro 5210
 - Phone: +63 919 378 9570
 - Email: rjm.beachresortph@gmail.com
-- Standard Check-in: 2:00 PM | Standard Check-out: 12:00 PM (early check-in or late check-out upon request)
+- Resort Operating Hours: 9:00 AM – 10:00 PM
+- Overnight Room Check-in: 2:00 PM | Check-out: 12:00 PM (noon)
+- Short Time Room Stay (3 Hours): ₱700.00 flat rate, available for Standard Rooms only (Standard 1, Standard 2, Standard 3, Standard Fan) between 9:00 AM and 10:00 PM (latest start time: 7:00 PM).
+- Cottages: Flat rate for same-day use from 9:00 AM – 10:00 PM (no separate 8AM–5PM or 6PM–11PM rates; entrance fees are separate).
 - Amenities & Policies: Free Wi-Fi throughout the resort, free spacious parking, pet-friendly (with a small surcharge; inform us during booking), and customizable packages for events/weddings/parties.
 - Direct booking path: /bookings/book, rooms gallery: /rooms, cottages gallery: /cottages, services: /services.
 
