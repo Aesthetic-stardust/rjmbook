@@ -74,9 +74,26 @@ export async function adminRoomManagement(req, res) {
       return roomData;
     });
 
+    const guestRooms = roomTypesWithImages.filter(r => !r.hideManageUnits);
+    const venueTypes = roomTypesWithImages.filter(r => r.hideManageUnits);
+
     res.render("admin/rooms", {
       title: "Room Management | RJM Beach Resort",
-      roomTypes: roomTypesWithImages
+      roomTypes: roomTypesWithImages,
+      sections: [
+        {
+          title: "Rooms",
+          subtitle: "Standard and family rooms",
+          icon: "fa-bed",
+          items: guestRooms
+        },
+        {
+          title: "Function Hall, Event Place & Whole Resort",
+          subtitle: "Event spaces and exclusive full-resort bookings",
+          icon: "fa-champagne-glasses",
+          items: venueTypes
+        }
+      ]
     });
   } catch (err) {
     console.error(err);
