@@ -379,6 +379,7 @@
               <div>
                 <p class="text-xs text-gray-500 font-medium">Total Amount</p>
                 <p class="text-xl font-bold text-teal-700 font-display" id="price-display">₱0</p>
+                <p class="text-xs text-teal-700 font-medium mt-0.5 hidden" id="stay-schedule-summary"></p>
               </div>
             </div>
             <span class="badge badge-teal text-xs"><i class="fa-solid fa-lock mr-1"></i>Secure</span>
@@ -837,6 +838,27 @@
       }
       priceSummary.classList.remove('hidden');
       priceDisplay.textContent = '₱' + total.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
+      const schedEl = document.getElementById('stay-schedule-summary');
+      if (schedEl) {
+        const isShort = type === 'room' && document.querySelector('input[name="roomStayMode"]:checked')?.value === 'short';
+        const st = document.getElementById('shortStayStart')?.value;
+        if (isShort && st && /^\d{2}:\d{2}$/.test(st)) {
+          const [hh, mm] = st.split(':').map(Number);
+          const fmt = (h24, m) => {
+            const norm = ((h24 % 24) + 24) % 24;
+            return `${norm % 12 || 12}:${String(m).padStart(2, '0')} ${norm >= 12 ? 'PM' : 'AM'}`;
+          };
+          schedEl.textContent = `Short Time (3 Hours): ${fmt(hh, mm)} – Ends at ${fmt(hh + 3, mm)}`;
+          schedEl.classList.remove('hidden');
+        } else if (type === 'room') {
+          schedEl.textContent = 'Overnight Stay: Check-in 2:00 PM · Check-out 12:00 PM';
+          schedEl.classList.remove('hidden');
+        } else {
+          schedEl.textContent = 'Cottage Day Use: 9:00 AM – Ends at 10:00 PM';
+          schedEl.classList.remove('hidden');
+        }
+      }
 
       const downPct = {{downPaymentPercent}};
       const downEl = document.getElementById('downpayment-display');

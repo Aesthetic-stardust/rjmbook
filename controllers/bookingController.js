@@ -606,6 +606,13 @@ export async function showBooking(req, res) {
 
     const bookingData = booking.toJSON();
 
+    // Parse short-time start/end labels for detail views
+    if (bookingData.rateType === 'day' && bookingData.Room?.RoomType?.category !== 'cottage') {
+      const m = String(bookingData.roomNotes || '').match(/Short-Time Stay \(3 Hours:\s*(\d{1,2}:\d{2}\s*[AP]M)\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M)\)/i);
+      bookingData.shortStayStartLabel = m ? m[1] : '3-Hr Short Stay';
+      bookingData.shortStayEndLabel   = m ? m[2] : '3-Hr Short Stay';
+    }
+
     // Compute balance due for display (avoids needing a subtract Handlebars helper)
     if (bookingData.downPaymentPercent !== null && bookingData.downPaymentPercent !== undefined) {
       const total = parseFloat(bookingData.totalAmount || 0);
