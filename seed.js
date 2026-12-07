@@ -57,9 +57,9 @@ async function seed() {
           // ── Rooms ──
           {
             name: "Standard 1",
-            description: "Air-conditioned standard room for up to 3 guests. Includes private bathroom and pool access.",
+            description: "Air-conditioned standard room for up to 2 guests. Includes private bathroom and pool access.",
             basePricePerNight: 1800,
-            maxGuests: 3,
+            maxGuests: 2,
             amenities: ["AC", "Private bathroom", "Pool access", "WiFi"],
             category: "room",
             poolFeesIncluded: true,
@@ -67,9 +67,9 @@ async function seed() {
           },
           {
             name: "Standard 2",
-            description: "Air-conditioned standard room for up to 3 guests. Includes private bathroom and pool access.",
+            description: "Air-conditioned standard room for up to 2 guests. Includes private bathroom and pool access.",
             basePricePerNight: 1800,
-            maxGuests: 3,
+            maxGuests: 2,
             amenities: ["AC", "Private bathroom", "Pool access", "WiFi"],
             category: "room",
             poolFeesIncluded: true,
@@ -77,9 +77,9 @@ async function seed() {
           },
           {
             name: "Standard 3",
-            description: "Air-conditioned standard room for up to 3 guests. Includes private bathroom and pool access.",
+            description: "Air-conditioned standard room for up to 2 guests. Includes private bathroom and pool access.",
             basePricePerNight: 1800,
-            maxGuests: 3,
+            maxGuests: 2,
             amenities: ["AC", "Private bathroom", "Pool access", "WiFi"],
             category: "room",
             poolFeesIncluded: true,
@@ -87,9 +87,9 @@ async function seed() {
           },
           {
             name: "Standard Fan",
-            description: "Fan-cooled standard room for up to 3 guests. Includes private bathroom and pool access.",
+            description: "Fan-cooled standard room for up to 2 guests. Includes private bathroom and pool access.",
             basePricePerNight: 1200,
-            maxGuests: 3,
+            maxGuests: 2,
             amenities: ["Electric fan", "Private bathroom", "Pool access", "WiFi"],
             category: "room",
             poolFeesIncluded: true,
