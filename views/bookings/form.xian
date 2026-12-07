@@ -235,8 +235,8 @@
           </div>
           <div id="shortStayTimeWrap" class="hidden">
             <label class="label"><i class="fa-solid fa-clock text-teal-500 mr-1 text-xs"></i> Start Time (3 Hrs)</label>
-            <input type="time" id="shortStayStart" value="09:00" class="input" />
-            <p class="text-[11px] text-teal-700 font-medium mt-1" id="shortStayEndPreview">Ends at 12:00 PM</p>
+            <input type="time" id="shortStayStart" value="09:00" min="09:00" max="19:00" class="input" />
+            <p class="text-[11px] text-teal-700 font-medium mt-1" id="shortStayEndPreview">Ends at 12:00 PM · Hours: 9:00 AM – 7:00 PM</p>
           </div>
           <div>
             <label class="label"><i class="fa-solid fa-bed text-teal-500 mr-1 text-xs"></i> Room Type</label>
@@ -718,7 +718,7 @@
           ? '<i class="fa-solid fa-clock text-teal-500 mr-1 text-xs"></i> Date (3 Hours)'
           : '<i class="fa-solid fa-plane-arrival text-teal-500 mr-1 text-xs"></i> Check-in (2:00 PM)';
         document.getElementById('roomScheduleText').innerHTML = isShort
-          ? '<strong>Short Time (3 Hours):</strong> ₱700.00 flat rate · Available for <strong>Standard Rooms</strong> only.'
+          ? '<strong>Short Time (3 Hours):</strong> ₱700.00 flat rate · Available for <strong>Standard Rooms</strong> only · Resort hours: <strong>9:00 AM – 10:00 PM</strong> (start 9:00 AM – 7:00 PM).'
           : '<strong>Stay Schedule:</strong> Check-in must be at <strong>2:00 PM</strong> and check-out is at <strong>12:00 PM (noon)</strong>.';
 
         const checkIn = document.getElementById('roomCheckIn').value;
@@ -742,11 +742,22 @@
     document.getElementById('shortStayStart')?.addEventListener('change', function () {
       if (!this.value) return;
       const [hh, mm] = this.value.split(':').map(Number);
-      const endH = (hh + 3) % 24;
-      const ampm = endH >= 12 ? 'PM' : 'AM';
-      const h12 = endH % 12 || 12;
+      const totalMins = hh * 60 + mm;
       const el = document.getElementById('shortStayEndPreview');
-      if (el) el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
+      if (totalMins < 9 * 60 || totalMins > 19 * 60) {
+        if (el) {
+          el.className = 'text-[11px] text-red-600 font-semibold mt-1';
+          el.textContent = 'Resort open 9:00 AM – 10:00 PM. Start must be 9:00 AM – 7:00 PM.';
+        }
+      } else {
+        const endH = (hh + 3) % 24;
+        const ampm = endH >= 12 ? 'PM' : 'AM';
+        const h12 = endH % 12 || 12;
+        if (el) {
+          el.className = 'text-[11px] text-teal-700 font-medium mt-1';
+          el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm} · Hours: 9:00 AM – 7:00 PM`;
+        }
+      }
       if (document.getElementById('roomCheckIn')?.value) scheduleRoomSearch();
     });
 

@@ -151,8 +151,8 @@
               </div>
               <div id="shortStayTimeWrap" class="hidden">
                 <label class="label">Start Time (3 Hrs)</label>
-                <input type="time" id="shortStayStart" value="09:00" class="input" />
-                <p class="text-[11px] text-teal-700 font-medium mt-1" id="shortStayEndPreview">Ends at 12:00 PM</p>
+                <input type="time" id="shortStayStart" value="09:00" min="09:00" max="19:00" class="input" />
+                <p class="text-[11px] text-teal-700 font-medium mt-1" id="shortStayEndPreview">Ends at 12:00 PM · Hours: 9:00 AM – 7:00 PM</p>
               </div>
             </div>
             <div>
@@ -477,11 +477,22 @@
   document.getElementById('shortStayStart')?.addEventListener('change', function () {
     if (!this.value) return;
     const [hh, mm] = this.value.split(':').map(Number);
-    const endH = (hh + 3) % 24;
-    const ampm = endH >= 12 ? 'PM' : 'AM';
-    const h12 = endH % 12 || 12;
+    const totalMins = hh * 60 + mm;
     const el = document.getElementById('shortStayEndPreview');
-    if (el) el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
+    if (totalMins < 9 * 60 || totalMins > 19 * 60) {
+      if (el) {
+        el.className = 'text-[11px] text-red-600 font-semibold mt-1';
+        el.textContent = 'Resort open 9:00 AM – 10:00 PM. Start must be 9:00 AM – 7:00 PM.';
+      }
+    } else {
+      const endH = (hh + 3) % 24;
+      const ampm = endH >= 12 ? 'PM' : 'AM';
+      const h12 = endH % 12 || 12;
+      if (el) {
+        el.className = 'text-[11px] text-teal-700 font-medium mt-1';
+        el.textContent = `Ends at ${h12}:${String(mm).padStart(2, '0')} ${ampm} · Hours: 9:00 AM – 7:00 PM`;
+      }
+    }
     if (document.getElementById('roomCheckIn')?.value) fetchRooms();
   });
   document.getElementById('roomCheckIn')?.addEventListener('change', () => {

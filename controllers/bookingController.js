@@ -115,6 +115,15 @@ function windowsOverlap(a, b) {
   return a.start < b.end && b.start < a.end;
 }
 
+// Resort hours: 9:00 AM – 10:00 PM (09:00 – 22:00). A 3-hour stay must start between 09:00 and 19:00.
+function isValidShortStayStart(shortStayStart) {
+  if (!shortStayStart || !/^\d{2}:\d{2}$/.test(shortStayStart)) return false;
+  const [hh, mm] = shortStayStart.split(":").map(Number);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return false;
+  const totalMins = hh * 60 + mm;
+  return totalMins >= 9 * 60 && totalMins <= 19 * 60;
+}
+
 export async function checkAvailability(req, res) {
   try {
     const checkIn = parseDate(req.query.checkIn);
@@ -125,6 +134,12 @@ export async function checkAvailability(req, res) {
     const reqShortStayStart = req.query.shortStayStart || null;
     if (!checkIn || !checkOut || checkOut < checkIn) {
       return res.json({ available: [], error: "Invalid dates" });
+    }
+    if (reqRateType === "day" && reqShortStayStart && !isValidShortStayStart(reqShortStayStart)) {
+      return res.json({
+        available: [],
+        error: "Short-time bookings are only available during resort hours (9:00 AM – 10:00 PM). Please pick a start time between 9:00 AM and 7:00 PM."
+      });
     }
 
     const reqWindow = getBookingWindowMs({
@@ -311,6 +326,12 @@ export async function createBooking(req, res) {
 
     const room = await Room.findByPk(roomId, { include: [RoomType] });
     if (!room) return res.status(404).json({ error: "Room not found" });
+
+    if (rateType === "day" && room.RoomType?.category !== "cottage" && !isValidShortStayStart(shortStayStart)) {
+      return res.status(400).json({
+        error: "Short-time bookings are only available during resort hours (9:00 AM – 10:00 PM). Please choose a start time between 9:00 AM and 7:00 PM."
+      });
+    }
 
     // Time-slot-aware overlap check on the selected room
     const reqWindow = getBookingWindowMs({
