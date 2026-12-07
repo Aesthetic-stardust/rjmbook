@@ -221,8 +221,8 @@ async function seed() {
     const servicesCount = await Service.count();
     if (servicesCount === 0) {
       await Service.bulkCreate([
-        { name: "Adult/Matanda Entrance", description: "11 years old and up | Day: ₱100 | Night: ₱150", category: "Entrance Fee", price: 150, durationMinutes: null },
-        { name: "Kids/Bata Entrance", description: "3-10 years old | Day: ₱80 | Night: ₱120", category: "Entrance Fee", price: 120, durationMinutes: null },
+        { name: "Adult/Matanda Entrance", description: "₱100 flat entrance fee (9:00 AM – 10:00 PM)", category: "Entrance Fee", price: 100, durationMinutes: null },
+        { name: "Kids/Bata Entrance", description: "₱100 flat entrance fee (9:00 AM – 10:00 PM)", category: "Entrance Fee", price: 100, durationMinutes: null },
         { name: "Infant and Toddler", description: "0 month - 2 years old | FREE", category: "Entrance Fee", price: 0, durationMinutes: null },
         { name: "Electric Fan", description: "Rental for air circulation", category: "Electricity Charge", price: 150, durationMinutes: null },
         { name: "Rice Cooker", description: "Available for guest use", category: "Electricity Charge", price: 100, durationMinutes: null },
