@@ -20,7 +20,14 @@ let cachedContext = {
  * Format a RoomType record into concise plain text for the AI system prompt.
  */
 function formatRoomTypeLine(rt) {
-  const category = rt.category === "cottage" ? "Cottage" : "Room";
+  const isEventPlace = /event\s*place/i.test(rt.name || "");
+  const isWholeResort = /whole\s*resort/i.test(rt.name || "");
+  const isFunctionHall = /function\s*hall/i.test(rt.name || "");
+  const category = (isEventPlace || isWholeResort)
+    ? "Reception / Event Venue"
+    : rt.category === "cottage"
+      ? (isFunctionHall ? "Function Hall (Cottage/Day-Use)" : "Cottage")
+      : "Room";
   const basePrice = rt.basePricePerNight ? `₱${parseFloat(rt.basePricePerNight).toLocaleString()}` : "N/A";
   const isStandardRoom = rt.category !== "cottage" && /^standard/i.test(rt.name || "");
   const rateText = rt.category === "cottage"
@@ -28,7 +35,15 @@ function formatRoomTypeLine(rt) {
     : isStandardRoom
       ? `Overnight rate: ${basePrice} | Short Time (3 Hours, 9:00 AM – 10:00 PM): ₱700`
       : `Rate: ${basePrice}`;
-  const poolFee = rt.poolFeesIncluded ? "Pool fees included" : "Pool fees NOT included";
+  const poolFee = isEventPlace
+    ? "Free entrance for event guests (NO pool access included)"
+    : isWholeResort
+      ? "Free entrance & pool access for all guests (exclusive full-resort booking)"
+      : rt.category === "cottage"
+        ? "+₱100 entrance fee per adult & child"
+        : rt.poolFeesIncluded
+          ? "First 2 guests free entrance (+₱100/extra guest)"
+          : "Pool fees NOT included";
   const amenities = Array.isArray(rt.amenities) && rt.amenities.length > 0
     ? `Amenities: ${rt.amenities.join(", ")}`
     : "";
@@ -281,7 +296,12 @@ RESORT INFORMATION:
 - Resort Operating Hours: 9:00 AM – 10:00 PM
 - Overnight Room Check-in: 2:00 PM | Check-out: 12:00 PM (noon)
 - Short Time Room Stay (3 Hours): ₱700.00 flat rate, available for Standard Rooms only (Standard 1, Standard 2, Standard 3, Standard Fan) between 9:00 AM and 10:00 PM (latest start time: 7:00 PM).
-- Cottages: Flat rate for same-day use from 9:00 AM – 10:00 PM (no separate 8AM–5PM or 6PM–11PM rates; entrance fees are separate).
+- Cottages & Function Hall (Cottage 1, 2, 3 & Function Hall 1): Whole-day use (9:00 AM – 10:00 PM) + ₱100 entrance fee per adult and child.
+- Reception / Event Venues (9:00 AM – 10:00 PM, listed under Cottages & Venues at /cottages):
+  • Event Place (₱15,000, max 200 guests): Entrance fees are FREE for all guests attending the event, but NO pool access is included.
+  • Whole Resort (₱50,000, max 500 guests): Exclusive full-resort booking with FREE entrance and pool access for all guests (all other rooms and cottages are blocked on that date).
+  • Advisory: For reception/event bookings (Event Place, Whole Resort, Function Hall 1), guests are advised to visit the resort in person in advance to discuss event details.
+- Entrance Fees: ₱100 flat fee for Adults and Kids (Infants/Toddlers 0–2 years old are FREE). Rooms include free entrance for the first 2 guests (+₱100 per extra guest).
 - Amenities & Policies: Free Wi-Fi throughout the resort, free spacious parking, pet-friendly (with a small surcharge; inform us during booking), and customizable packages for events/weddings/parties.
 - Direct booking path: /bookings/book, rooms gallery: /rooms, cottages gallery: /cottages, services: /services.
 
