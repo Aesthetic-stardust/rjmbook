@@ -165,22 +165,30 @@ export async function checkAvailability(req, res) {
         model: Room,
         attributes: ["id"],
         required: false,
-        include: [{ model: RoomType, attributes: ["category"], required: false }]
+        include: [{ model: RoomType, attributes: ["id", "name", "category"], required: false }]
       }]
     });
 
-    const bookedRoomIds = candidateBookings
-      .filter((b) => {
-        const bWindow = getBookingWindowMs({
-          checkIn: b.checkIn,
-          checkOut: b.checkOut,
-          category: b.Room?.RoomType?.category,
-          rateType: b.rateType,
-          roomNotes: b.roomNotes
-        });
-        return windowsOverlap(bWindow, reqWindow);
-      })
-      .map((b) => b.roomId);
+    const overlappingBookings = candidateBookings.filter((b) => {
+      const bWindow = getBookingWindowMs({
+        checkIn: b.checkIn,
+        checkOut: b.checkOut,
+        category: b.Room?.RoomType?.category,
+        rateType: b.rateType,
+        roomNotes: b.roomNotes
+      });
+      return windowsOverlap(bWindow, reqWindow);
+    });
+
+    const wholeResortBooked = overlappingBookings.some((b) => /whole\s*resort/i.test(b.Room?.RoomType?.name || ""));
+    if (wholeResortBooked) {
+      return res.json({
+        available: [],
+        error: "Whole Resort is exclusively booked on this date. All rooms and cottages are unavailable."
+      });
+    }
+
+    const bookedRoomIds = overlappingBookings.map((b) => b.roomId);
 
     // Get booked room type IDs to check for linked rooms
     const bookedRoomTypes = await Room.findAll({
@@ -215,8 +223,17 @@ export async function checkAvailability(req, res) {
       unavailableLanyoRoomTypeIds = lanyoRoomTypes;
     }
 
+    // If any room/cottage is already booked in this window, Whole Resort cannot be booked exclusively
+    let unavailableWholeResortTypeIds = [];
+    if (bookedRoomIds.filter(Boolean).length > 0) {
+      unavailableWholeResortTypeIds = await RoomType.findAll({
+        where: { name: "Whole Resort" },
+        attributes: ["id"]
+      }).then((rows) => rows.map((r) => r.id));
+    }
+
     // Block only linked/mutually-exclusive room types (do NOT block other unbooked units of the same room type)
-    const unavailableRoomTypeIds = [...linkedRoomTypeIds, ...unavailableLanyoRoomTypeIds];
+    const unavailableRoomTypeIds = [...linkedRoomTypeIds, ...unavailableLanyoRoomTypeIds, ...unavailableWholeResortTypeIds];
 
     const where = { isAvailable: true };
     if (roomTypeId) where.roomTypeId = roomTypeId;
@@ -370,6 +387,43 @@ export async function createBooking(req, res) {
       });
     }
 
+    // Whole Resort exclusivity check (blocks all rooms/cottages, and is blocked if any room/cottage is booked)
+    const isBookingWholeResort = /whole\s*resort/i.test(room.RoomType?.name || "");
+    const anyOverlappingBookings = await Booking.findAll({
+      where: {
+        status: { [Op.notIn]: ["cancelled"] },
+        checkIn: { [Op.lte]: cOut },
+        checkOut: { [Op.gte]: cIn }
+      },
+      attributes: ["id", "checkIn", "checkOut", "rateType", "roomNotes"],
+      include: [{
+        model: Room,
+        attributes: ["id"],
+        required: false,
+        include: [{ model: RoomType, attributes: ["name", "category"], required: false }]
+      }]
+    });
+    const overlappingAny = anyOverlappingBookings.filter((b) => {
+      const bWindow = getBookingWindowMs({
+        checkIn: b.checkIn,
+        checkOut: b.checkOut,
+        category: b.Room?.RoomType?.category,
+        rateType: b.rateType,
+        roomNotes: b.roomNotes
+      });
+      return windowsOverlap(bWindow, reqWindow);
+    });
+    if (overlappingAny.some((b) => /whole\s*resort/i.test(b.Room?.RoomType?.name || ""))) {
+      return res.status(409).json({
+        error: "Whole Resort is exclusively booked on these dates. No other rooms or cottages can be booked."
+      });
+    }
+    if (isBookingWholeResort && overlappingAny.length > 0) {
+      return res.status(409).json({
+        error: "Cannot book Whole Resort because another room or cottage is already booked on these dates."
+      });
+    }
+
     // Check for Lanyo room conflicts (linked rooms)
     if (room.RoomType?.linkedRoomId) {
       const linkedRoomType = await RoomType.findByPk(room.RoomType.linkedRoomId);
@@ -470,6 +524,9 @@ export async function createBooking(req, res) {
         roomNotes += "• Entrance fees included in total.";
       } else {
         roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s).`;
+      }
+      if (/whole\s*resort|event\s*place|function\s*hall/i.test(room.RoomType?.name || "")) {
+        roomNotes += "\n• Note: For reception/event bookings, guests are advised to visit the resort in person in advance to discuss event details.";
       }
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";

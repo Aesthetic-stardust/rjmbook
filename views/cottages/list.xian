@@ -90,6 +90,11 @@
                 <p class="text-[10px] font-semibold text-teal-700 uppercase tracking-wide">9:00 AM – 10:00 PM</p>
                 <p class="text-xs font-bold text-teal-700">₱{{this.basePricePerNight}}</p>
               </div>
+              {{#if this.poolFeesIncluded}}
+              <p class="text-[11px] text-amber-700 font-medium mt-2 bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">
+                <i class="fa-solid fa-circle-info mr-1"></i>For reception bookings, guests are advised to visit the resort in person in advance for event details.
+              </p>
+              {{/if}}
             </div>
 
             <div class="flex items-center justify-between pt-4 border-t border-gray-100">
