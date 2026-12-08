@@ -565,14 +565,15 @@
     }
     cottages.forEach(r => {
       const price = parseFloat(r.RoomType?.basePricePerNight || 0);
+      const freeEntrance = r.RoomType?.poolFeesIncluded === true;
       const el = document.createElement('label');
       el.className = 'flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-all';
       el.innerHTML = `
-        <input type="radio" name="selectedRoom" value="${r.id}" data-total="${price}" data-type="cottage" class="w-4 h-4 accent-amber-500">
+        <input type="radio" name="selectedRoom" value="${r.id}" data-total="${price}" data-pool="${freeEntrance ? '1' : '0'}" data-type="cottage" class="w-4 h-4 accent-amber-500">
         <div class="flex-1">
           <span class="font-semibold text-gray-900 text-sm"><i class="fa-solid fa-umbrella-beach text-amber-500 mr-1 text-xs"></i>${r.roomNumber}</span>
           <span class="text-gray-500 text-sm"> — ${r.RoomType?.name || ''}</span>
-          <p class="text-xs text-gray-400 mt-0.5">9:00 AM – 10:00 PM rate</p>
+          <p class="text-xs text-gray-400 mt-0.5">${freeEntrance ? '9:00 AM – 10:00 PM · Free entrance for all guests' : '9:00 AM – 10:00 PM · +₱100/adult & child'}</p>
         </div>
         <span class="font-bold text-amber-600 text-sm">₱${price.toFixed(2)}</span>`;
       list.appendChild(el);
@@ -624,15 +625,16 @@
       if (extraRowEl) extraRowEl.classList.toggle('hidden', !b.poolIncluded);
       if (extraLabelEl) extraLabelEl.textContent = b.extraCount > 0 ? `Additional Guests (${b.extraCount} extra)` : 'Additional Guests (First 2 free)';
     } else {
+      const freeEntrance = radio.getAttribute('data-pool') === '1';
       const adults   = parseInt(form.adults?.value || 1, 10);
       const children = parseInt(form.children?.value || 0, 10);
       const guests   = adults + children;
       base = parseFloat(radio.getAttribute('data-total') || 0);
-      extra = guests * 100;
+      extra = freeEntrance ? 0 : (guests * 100);
       total = base + extra;
-      if (baseLabelEl) baseLabelEl.textContent = 'Cottage Rate (9:00 AM – 10:00 PM)';
-      if (extraRowEl) extraRowEl.classList.remove('hidden');
-      if (extraLabelEl) extraLabelEl.textContent = `Entrance Fees (${guests} guest${guests !== 1 ? 's' : ''} × ₱100)`;
+      if (baseLabelEl) baseLabelEl.textContent = 'Cottage / Venue Rate (9:00 AM – 10:00 PM)';
+      if (extraRowEl) extraRowEl.classList.toggle('hidden', freeEntrance);
+      if (extraLabelEl && !freeEntrance) extraLabelEl.textContent = `Entrance Fees (${guests} guest${guests !== 1 ? 's' : ''} × ₱100)`;
     }
 
     document.getElementById('walkin-base-display').textContent  = fmt(base);

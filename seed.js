@@ -111,9 +111,9 @@ async function seed() {
             basePricePerNight: 1500,
             maxGuests: 50,
             amenities: ["Tables", "Chairs", "Basic amenities", "Sound system"],
-            category: "room",
+            category: "cottage",
             poolFeesIncluded: false,
-            roomNotes: "⚠️ Pool fees NOT INCLUDED — must be arranged separately."
+            roomNotes: "Entrance fees: +₱100 per adult/child."
           },
           {
             name: "Event Place",
@@ -121,9 +121,9 @@ async function seed() {
             basePricePerNight: 15000,
             maxGuests: 200,
             amenities: ["Event space", "Tables", "Chairs", "Sound system", "Stage area"],
-            category: "room",
-            poolFeesIncluded: false,
-            roomNotes: "⚠️ Pool fees NOT INCLUDED. Requires advance booking."
+            category: "cottage",
+            poolFeesIncluded: true,
+            roomNotes: "Entrance fees free for all guests."
           },
           {
             name: "Whole Resort",
@@ -131,9 +131,9 @@ async function seed() {
             basePricePerNight: 50000,
             maxGuests: 500,
             amenities: ["All rooms", "All cottages", "Pool", "Function hall", "Event place", "Full resort access"],
-            category: "room",
+            category: "cottage",
             poolFeesIncluded: true,
-            roomNotes: "Includes all rooms, cottages, and resort facilities."
+            roomNotes: "Includes all rooms, cottages, and resort facilities. Free entrance for all guests."
           },
           // ── Cottages ──
           {

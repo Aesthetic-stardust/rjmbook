@@ -665,18 +665,19 @@
 
         cottages.forEach(r => {
           const price = parseFloat(r.RoomType?.basePricePerNight || 0);
+          const freeEntrance = r.RoomType?.poolFeesIncluded === true;
           const el = document.createElement('label');
           el.className = 'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-all';
           el.style.borderColor = '#e2e8f0';
           el.innerHTML = `
-            <input type="radio" name="selectedRoom" value="${r.id}" data-total="${price}" data-type="cottage" class="w-4 h-4 accent-amber-500 flex-shrink-0">
+            <input type="radio" name="selectedRoom" value="${r.id}" data-total="${price}" data-pool="${freeEntrance ? '1' : '0'}" data-type="cottage" class="w-4 h-4 accent-amber-500 flex-shrink-0">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
                 <i class="fa-solid fa-umbrella-beach text-amber-500 text-xs"></i>
                 <span class="font-semibold text-gray-800 text-sm">${r.roomNumber}</span>
                 <span class="text-gray-500 text-sm">— ${r.RoomType?.name || ''}</span>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5">9:00 AM – 10:00 PM · +₱100/adult &amp; child</p>
+              <p class="text-xs text-gray-400 mt-0.5">${freeEntrance ? '9:00 AM – 10:00 PM · Free entrance for all guests' : '9:00 AM – 10:00 PM · +₱100/adult & child'}</p>
             </div>
             <span class="font-bold text-amber-600 text-sm flex-shrink-0 cottage-price-label">₱${price.toFixed(2)}</span>`;
           availabilityList.appendChild(el);
@@ -825,7 +826,9 @@
     }
 
     function calcCottageTotal(radio) {
-      const base     = parseFloat(radio.getAttribute('data-base') || radio.getAttribute('data-total') || 0);
+      const base         = parseFloat(radio.getAttribute('data-base') || radio.getAttribute('data-total') || 0);
+      const freeEntrance = radio.getAttribute('data-pool') === '1';
+      if (freeEntrance) return base;
       const adults   = parseInt(form.adults?.value || 1, 10);
       const children = parseInt(form.children?.value || 0, 10);
       return base + ((adults + children) * 100);

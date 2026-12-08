@@ -89,10 +89,27 @@
       </div>
     </header>
       <!-- Page Content -->
-      <div class="flex-1 overflow-auto p-6" style="background:#f8fafc;">
-        <!-- Cottages Grid -->
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {{#each roomTypes}}
+      <div class="flex-1 overflow-auto p-6 space-y-8" style="background:#f8fafc;">
+        {{#each sections}}
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm"
+                   style="background: linear-gradient(135deg,#0d9488,#0891b2);">
+                <i class="fa-solid {{this.icon}} text-sm"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                  {{this.title}}
+                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">{{this.items.length}}</span>
+                </h3>
+                <p class="text-xs text-gray-500">{{this.subtitle}}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {{#each this.items}}
           <div class="card overflow-hidden animate-fade-in-up group">
             <!-- Image -->
             <div class="h-52 bg-gray-200 relative overflow-hidden">
@@ -167,13 +184,15 @@
               </div>
             </div>
           </div>
-          {{else}}
-          <div class="col-span-full text-center py-16">
-            <i class="fa-solid fa-umbrella-beach text-4xl text-gray-300 mb-3 block"></i>
-            <p class="text-gray-500 text-lg">No cottages available to manage.</p>
+            {{else}}
+            <div class="col-span-full text-center py-10 bg-white rounded-2xl border border-gray-100">
+              <i class="fa-solid {{this.icon}} text-3xl text-gray-300 mb-2 block"></i>
+              <p class="text-gray-500 text-sm">No items in this section.</p>
+            </div>
+            {{/each}}
           </div>
-          {{/each}}
-        </div>
+        </section>
+        {{/each}}
       </div>
     </main>
   </div>

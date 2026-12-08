@@ -35,9 +35,18 @@ export async function listCottageTypes(req, res) {
       where: { category: 'cottage' },
       include: [{ model: Room, attributes: ["id", "roomNumber", "floor", "viewType", "isAvailable"] }]
     });
+    const plainAll = all.map(r => r.toJSON());
+    const isReceptionVenue = (r) => /whole\s*resort|event\s*place/i.test(r.name || "");
+    const cottageItems = plainAll.filter(r => !isReceptionVenue(r));
+    const venueItems = plainAll.filter(isReceptionVenue);
+
     res.render("cottages/list", {
-      title: "Cottages | RJM Beach Resort",
-      roomTypes: all.map(r => r.toJSON()),
+      title: "Cottages & Venues | RJM Beach Resort",
+      roomTypes: plainAll,
+      sections: [
+        { title: "Cottages & Function Hall", subtitle: "Whole-day rentals (9:00 AM – 10:00 PM) · +₱100/guest entrance fee", items: cottageItems },
+        { title: "Event Place & Whole Resort", subtitle: "Exclusive reception & full-resort rentals · Free entrance for all guests", items: venueItems }
+      ],
       recommended: recommended.map((r) => r.id),
       guestId
     });
@@ -75,23 +84,16 @@ export async function adminRoomManagement(req, res) {
     });
 
     const guestRooms = roomTypesWithImages.filter(r => !r.hideManageUnits);
-    const venueTypes = roomTypesWithImages.filter(r => r.hideManageUnits);
 
     res.render("admin/rooms", {
       title: "Room Management | RJM Beach Resort",
-      roomTypes: roomTypesWithImages,
+      roomTypes: guestRooms,
       sections: [
         {
           title: "Rooms",
           subtitle: "Standard and family rooms",
           icon: "fa-bed",
           items: guestRooms
-        },
-        {
-          title: "Function Hall, Event Place & Whole Resort",
-          subtitle: "Event spaces and exclusive full-resort bookings",
-          icon: "fa-champagne-glasses",
-          items: venueTypes
         }
       ]
     });
@@ -114,23 +116,44 @@ export async function adminCottageManagement(req, res) {
       const roomData = roomType.toJSON();
       roomData.hideManageUnits = /whole\s*resort|event\s*place|function\s*hall/i.test(roomType.name);
       const roomFolderName = roomType.name.toLowerCase().replace(/\s+/g, '');
-      const roomImageDir = path.join(process.cwd(), "imgs", "cottages", roomFolderName);
-      
-      if (fs.existsSync(roomImageDir)) {
-        const files = fs.readdirSync(roomImageDir);
-        const imageFiles = files.filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file));
-        if (imageFiles.length > 0) {
-          // Get first image alphabetically
-          const firstImage = imageFiles.sort()[0];
-          roomData.thumbnailUrl = `/cottages/${roomFolderName}/${encodeURIComponent(firstImage)}`;
+      const dirs = [
+        { dir: path.join(process.cwd(), "imgs", "cottages", roomFolderName), prefix: "cottages" },
+        { dir: path.join(process.cwd(), "imgs", "rooms", roomFolderName), prefix: "rooms" }
+      ];
+      for (const { dir, prefix } of dirs) {
+        if (fs.existsSync(dir)) {
+          const imageFiles = fs.readdirSync(dir).filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file));
+          if (imageFiles.length > 0) {
+            const firstImage = imageFiles.sort()[0];
+            roomData.thumbnailUrl = `/${prefix}/${roomFolderName}/${encodeURIComponent(firstImage)}`;
+            break;
+          }
         }
       }
       return roomData;
     });
 
+    const isReceptionVenue = (r) => /whole\s*resort|event\s*place/i.test(r.name || "");
+    const cottageItems = roomTypesWithImages.filter(r => !isReceptionVenue(r));
+    const venueItems = roomTypesWithImages.filter(isReceptionVenue);
+
     res.render("admin/cottages", {
       title: "Cottage Management | RJM Beach Resort",
-      roomTypes: roomTypesWithImages
+      roomTypes: roomTypesWithImages,
+      sections: [
+        {
+          title: "Cottages & Function Hall",
+          subtitle: "Day-use cottages and function hall (9:00 AM – 10:00 PM)",
+          icon: "fa-umbrella-beach",
+          items: cottageItems
+        },
+        {
+          title: "Event Place & Whole Resort",
+          subtitle: "Reception venues and exclusive full-resort bookings (Free entrance for all guests)",
+          icon: "fa-champagne-glasses",
+          items: venueItems
+        }
+      ]
     });
   } catch (err) {
     console.error(err);
@@ -224,25 +247,29 @@ export async function getRoomImages(req, res) {
       return res.status(404).json({ error: "Room type not found" });
     }
 
-    const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const roomFolderName = roomType.name.toLowerCase().replace(/\s+/g, '');
     const category = roomType.category || 'room';
-    // Convert singular to plural: 'room' -> 'rooms', 'cottage' -> 'cottages'
     const categoryPlural = category + 's';
-    const roomImageDir = path.join(process.cwd(), "imgs", categoryPlural, roomFolderName);
+    const dirsToCheck = [{ dir: path.join(process.cwd(), "imgs", categoryPlural, roomFolderName), prefix: categoryPlural }];
+    if (categoryPlural === 'cottages') {
+      dirsToCheck.push({ dir: path.join(process.cwd(), "imgs", "rooms", roomFolderName), prefix: "rooms" });
+    }
 
     let images = [];
-    
-    if (fs.existsSync(roomImageDir)) {
-      const files = fs.readdirSync(roomImageDir);
-      images = files
-        .filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file))
-        .map(file => ({
-          filename: file,
-          url: `/${categoryPlural}/${roomFolderName}/${encodeURIComponent(file)}`,
-          folder: roomFolderName
-        }))
-        .sort((a, b) => a.filename.localeCompare(b.filename));
+    for (const { dir, prefix } of dirsToCheck) {
+      if (fs.existsSync(dir)) {
+        const files = fs.readdirSync(dir).filter(file => /\.(jpg|jpeg|png|gif|webp)$/i.test(file));
+        if (files.length > 0) {
+          images = files
+            .map(file => ({
+              filename: file,
+              url: `/${prefix}/${roomFolderName}/${encodeURIComponent(file)}`,
+              folder: roomFolderName
+            }))
+            .sort((a, b) => a.filename.localeCompare(b.filename));
+          break;
+        }
+      }
     }
 
     res.json({

@@ -29,11 +29,18 @@
   </div>
 
   <main class="flex-1 py-12 px-4">
-    <div class="max-w-6xl mx-auto">
+    <div class="max-w-6xl mx-auto space-y-12">
 
-      <!-- Cottage grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-14">
-        {{#each roomTypes}}
+      {{#each sections}}
+      <section>
+        <div class="mb-5">
+          <h2 class="text-xl font-bold text-gray-800 font-display">{{this.title}}</h2>
+          <p class="text-sm text-gray-500">{{this.subtitle}}</p>
+        </div>
+
+        <!-- Cottage grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {{#each this.items}}
         <div class="room-card animate-fade-in-up {{#unless this.isAvailable}}opacity-60{{/unless}} cursor-pointer"
              data-modal-cottage
              data-id="{{this.id}}"
@@ -104,16 +111,14 @@
             </div>
           </div>
         </div>
-        {{else}}
-        <div class="col-span-full text-center py-20 text-gray-400">
-          <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style="background:#f1f5f9;">
-            <i class="fa-solid fa-umbrella-beach text-gray-300 text-2xl"></i>
+          {{else}}
+          <div class="col-span-full text-center py-12 text-gray-400">
+            <p class="font-medium text-gray-500">No items available in this section right now.</p>
           </div>
-          <p class="font-medium text-gray-500">No cottages available at the moment.</p>
-          <p class="text-sm mt-1">Please check back soon.</p>
+          {{/each}}
         </div>
-        {{/each}}
-      </div>
+      </section>
+      {{/each}}
 
     </div>
   </main>

@@ -444,10 +444,12 @@ export async function createBooking(req, res) {
     const childrenCount = parseInt(children, 10) || 0;
 
     if (room.RoomType?.category === 'cottage') {
-      extraAdults = adultCount;
-      extraChildren = childrenCount;
-      extraEntranceFeeTotal = (adultCount + childrenCount) * ENTRANCE_FEE_PER_EXTRA_ADULT;
-      totalAmount += extraEntranceFeeTotal;
+      if (room.RoomType?.poolFeesIncluded === false) {
+        extraAdults = adultCount;
+        extraChildren = childrenCount;
+        extraEntranceFeeTotal = (adultCount + childrenCount) * ENTRANCE_FEE_PER_EXTRA_ADULT;
+        totalAmount += extraEntranceFeeTotal;
+      }
     } else if (room.RoomType?.poolFeesIncluded !== false) {
       // First FREE_GUESTS guests (adults first) are included
       const freeAdults = Math.min(adultCount, FREE_GUESTS);
@@ -463,8 +465,12 @@ export async function createBooking(req, res) {
 
     if (room.RoomType?.category === 'cottage') {
       roomNotes = `• Flat rate (9:00 AM – 10:00 PM): ₱${room.RoomType?.basePricePerNight}\n`;
-      roomNotes += `• Entrance fees (${adultCount} adult(s) + ${childrenCount} child(ren) × ₱100): ₱${extraEntranceFeeTotal}\n`;
-      roomNotes += "• Entrance fees included in total.";
+      if (room.RoomType?.poolFeesIncluded === false) {
+        roomNotes += `• Entrance fees (${adultCount} adult(s) + ${childrenCount} child(ren) × ₱100): ₱${extraEntranceFeeTotal}\n`;
+        roomNotes += "• Entrance fees included in total.";
+      } else {
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s).`;
+      }
     } else if (room.RoomType?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
     } else {
@@ -906,10 +912,14 @@ export async function updateBookingGuests(req, res) {
     const totalGuests = newAdults + newChildren;
 
     if (isCottage) {
-      extraFee = totalGuests * FEE;
       roomNotes = `• Flat rate (9:00 AM – 10:00 PM): ₱${rt?.basePricePerNight}\n`;
-      roomNotes += `• Entrance fees (${newAdults} adult(s) + ${newChildren} child(ren) × ₱100): ₱${extraFee}\n`;
-      roomNotes += "• Entrance fees included in total.";
+      if (rt?.poolFeesIncluded === false) {
+        extraFee = totalGuests * FEE;
+        roomNotes += `• Entrance fees (${newAdults} adult(s) + ${newChildren} child(ren) × ₱100): ₱${extraFee}\n`;
+        roomNotes += "• Entrance fees included in total.";
+      } else {
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s).`;
+      }
     } else if (rt?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";
     } else {
