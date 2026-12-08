@@ -1,9 +1,13 @@
 import { Booking, Room, RoomType, Guest, User, Feedback, PaymentSetting } from "../models/index.js";
 import { Op, fn, col, where as sequelizeWhere } from "sequelize";
 
+function getManilaToday() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export async function adminDashboard(req, res) {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getManilaToday();
 
     const totalRooms = await Room.count();
 
@@ -93,7 +97,7 @@ export async function adminDashboard(req, res) {
     console.error("Dashboard error:", err);
     res.render("admin/index", {
       title: "Admin Dashboard | RJMBook",
-      today: new Date().toISOString().slice(0, 10),
+      today: getManilaToday(),
       totalRooms: 0, activeBookings: 0, pendingBookings: 0,
       checkedInCount: 0, occupancyRate: 0, totalGuests: 0,
       todayArrivals: [], todayDepartures: [], recentBookings: [],
@@ -229,9 +233,19 @@ export async function adminReservations(req, res) {
     const completedBookings = archiveRows.map(b => b.toJSON());
     const cancelledBookings = cancelledRows.map(b => b.toJSON());
 
-    // ── Counts for stat cards (unfiltered totals) ──
-    const confirmedCount = plainBookings.filter(b => b.status === 'confirmed').length;
-    const pendingCount = plainBookings.filter(b => b.status === 'pending').length;
+    // ── Counts for stat cards (full filtered totals, not page-sliced) ──
+    const [confirmedCount, pendingCount] = await Promise.all([
+      Booking.count({
+        where: { status: 'confirmed', ...dateWhere, ...searchWhere },
+        include: [{ model: Room, include: [RoomType] }, { model: Guest }],
+        distinct: true
+      }),
+      Booking.count({
+        where: { status: 'pending', ...dateWhere, ...searchWhere },
+        include: [{ model: Room, include: [RoomType] }, { model: Guest }],
+        distinct: true
+      })
+    ]);
 
     // ── Pagination helpers ──
     function makePagination(total, currentPage) {
@@ -339,7 +353,7 @@ export async function adminFeedback(req, res) {
 
 export async function adminRoomAvailability(req, res) {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getManilaToday();
 
     const rooms = await Room.findAll({
       include: [{ model: RoomType }],

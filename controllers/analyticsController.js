@@ -27,7 +27,7 @@ export async function dashboard(req, res) {
     // Get all room types for filter dropdown
     const roomTypes  = await RoomType.findAll();
     const totalRooms = await Room.count();
-    const today      = new Date().toISOString().slice(0, 10);
+    const today      = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
     // ── Occupancy today ──
     // Count rooms that have an active booking: checkIn <= today < effectiveCheckOut

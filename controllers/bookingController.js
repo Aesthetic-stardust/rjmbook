@@ -156,7 +156,7 @@ export async function checkAvailability(req, res) {
 
     const candidateBookings = await Booking.findAll({
       where: {
-        status: { [Op.notIn]: ["cancelled"] },
+        status: { [Op.notIn]: ["cancelled", "checked_out"] },
         checkIn: { [Op.lte]: checkOut },
         checkOut: { [Op.gte]: checkIn }
       },
@@ -365,7 +365,7 @@ export async function createBooking(req, res) {
     const sameRoomBookings = await Booking.findAll({
       where: {
         roomId,
-        status: { [Op.notIn]: ["cancelled"] },
+        status: { [Op.notIn]: ["cancelled", "checked_out"] },
         checkIn: { [Op.lte]: cOut },
         checkOut: { [Op.gte]: cIn }
       },
@@ -391,7 +391,7 @@ export async function createBooking(req, res) {
     const isBookingWholeResort = /whole\s*resort/i.test(room.RoomType?.name || "");
     const anyOverlappingBookings = await Booking.findAll({
       where: {
-        status: { [Op.notIn]: ["cancelled"] },
+        status: { [Op.notIn]: ["cancelled", "checked_out"] },
         checkIn: { [Op.lte]: cOut },
         checkOut: { [Op.gte]: cIn }
       },
@@ -437,7 +437,7 @@ export async function createBooking(req, res) {
           const candidateLinkedBookings = await Booking.findAll({
             where: {
               roomId: { [Op.in]: linkedRoomIds },
-              status: { [Op.notIn]: ["cancelled"] },
+              status: { [Op.notIn]: ["cancelled", "checked_out"] },
               checkIn: { [Op.lte]: cOut },
               checkOut: { [Op.gte]: cIn }
             },

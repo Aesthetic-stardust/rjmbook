@@ -5,10 +5,14 @@
 import { Booking, Room, RoomType, Guest, Notification, Feedback, PaymentSetting } from "../models/index.js";
 import { Op, fn, col, where as sequelizeWhere } from "sequelize";
 
+function getManilaToday() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 // ── Staff Dashboard ──────────────────────────────────────────────────────────
 export async function staffDashboard(req, res) {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getManilaToday();
 
     const totalRooms = await Room.count();
 
@@ -297,7 +301,7 @@ export async function staffBookingForm(req, res) {
 // ── Room Status Overview ─────────────────────────────────────────────────────
 export async function staffRoomStatus(req, res) {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getManilaToday();
 
     const rooms = await Room.findAll({
       include: [{ model: RoomType }],
