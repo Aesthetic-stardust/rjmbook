@@ -566,6 +566,12 @@
     cottages.forEach(r => {
       const price = parseFloat(r.RoomType?.basePricePerNight || 0);
       const freeEntrance = r.RoomType?.poolFeesIncluded === true;
+      const isEventPlace = /event\s*place/i.test(r.RoomType?.name || '');
+      const feeLabel = !freeEntrance
+        ? '9:00 AM – 10:00 PM · +₱100/adult & child'
+        : isEventPlace
+          ? '9:00 AM – 10:00 PM · Free entrance for event guests (No pool access)'
+          : '9:00 AM – 10:00 PM · Free entrance for all guests';
       const el = document.createElement('label');
       el.className = 'flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-all';
       el.innerHTML = `
@@ -573,7 +579,7 @@
         <div class="flex-1">
           <span class="font-semibold text-gray-900 text-sm"><i class="fa-solid fa-umbrella-beach text-amber-500 mr-1 text-xs"></i>${r.roomNumber}</span>
           <span class="text-gray-500 text-sm"> — ${r.RoomType?.name || ''}</span>
-          <p class="text-xs text-gray-400 mt-0.5">${freeEntrance ? '9:00 AM – 10:00 PM · Free entrance for all guests' : '9:00 AM – 10:00 PM · +₱100/adult & child'}</p>
+          <p class="text-xs text-gray-400 mt-0.5">${feeLabel}</p>
         </div>
         <span class="font-bold text-amber-600 text-sm">₱${price.toFixed(2)}</span>`;
       list.appendChild(el);

@@ -522,8 +522,10 @@ export async function createBooking(req, res) {
       if (room.RoomType?.poolFeesIncluded === false) {
         roomNotes += `• Entrance fees (${adultCount} adult(s) + ${childrenCount} child(ren) × ₱100): ₱${extraEntranceFeeTotal}\n`;
         roomNotes += "• Entrance fees included in total.";
+      } else if (/event\s*place/i.test(room.RoomType?.name || "")) {
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} event guest(s) (NO pool access included).`;
       } else {
-        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s).`;
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s) (pool access included).`;
       }
       if (/whole\s*resort|event\s*place|function\s*hall/i.test(room.RoomType?.name || "")) {
         roomNotes += "\n• Note: For reception/event bookings, guests are advised to visit the resort in person in advance to discuss event details.";
@@ -974,8 +976,13 @@ export async function updateBookingGuests(req, res) {
         extraFee = totalGuests * FEE;
         roomNotes += `• Entrance fees (${newAdults} adult(s) + ${newChildren} child(ren) × ₱100): ₱${extraFee}\n`;
         roomNotes += "• Entrance fees included in total.";
+      } else if (/event\s*place/i.test(rt?.name || "")) {
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} event guest(s) (NO pool access included).`;
       } else {
-        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s).`;
+        roomNotes += `• Entrance fees FREE for all ${totalGuests} guest(s) (pool access included).`;
+      }
+      if (/whole\s*resort|event\s*place|function\s*hall/i.test(rt?.name || "")) {
+        roomNotes += "\n• Note: For reception/event bookings, guests are advised to visit the resort in person in advance to discuss event details.";
       }
     } else if (rt?.poolFeesIncluded === false) {
       roomNotes = "⚠️ Pool fees NOT INCLUDED - must be arranged separately.";

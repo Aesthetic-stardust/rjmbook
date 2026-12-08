@@ -666,7 +666,13 @@
         cottages.forEach(r => {
           const price = parseFloat(r.RoomType?.basePricePerNight || 0);
           const freeEntrance = r.RoomType?.poolFeesIncluded === true;
+          const isEventPlace = /event\s*place/i.test(r.RoomType?.name || '');
           const isReception = /whole\s*resort|event\s*place|function\s*hall/i.test(r.RoomType?.name || '');
+          const feeLabel = !freeEntrance
+            ? '9:00 AM – 10:00 PM · +₱100/adult & child'
+            : isEventPlace
+              ? '9:00 AM – 10:00 PM · Free entrance for event guests (No pool access)'
+              : '9:00 AM – 10:00 PM · Free entrance for all guests (Pool included)';
           const el = document.createElement('label');
           el.className = 'flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-all';
           el.style.borderColor = '#e2e8f0';
@@ -678,7 +684,7 @@
                 <span class="font-semibold text-gray-800 text-sm">${r.roomNumber}</span>
                 <span class="text-gray-500 text-sm">— ${r.RoomType?.name || ''}</span>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5">${freeEntrance ? '9:00 AM – 10:00 PM · Free entrance for all guests' : '9:00 AM – 10:00 PM · +₱100/adult & child'}</p>
+              <p class="text-xs text-gray-400 mt-0.5">${feeLabel}</p>
               ${isReception ? '<p class="text-[11px] text-amber-700 font-medium mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Advised to visit the resort in person in advance for event details.</p>' : ''}
             </div>
             <span class="font-bold text-amber-600 text-sm flex-shrink-0 cottage-price-label">₱${price.toFixed(2)}</span>`;

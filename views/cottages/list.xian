@@ -92,7 +92,7 @@
               </div>
               {{#if this.poolFeesIncluded}}
               <p class="text-[11px] text-amber-700 font-medium mt-2 bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">
-                <i class="fa-solid fa-circle-info mr-1"></i>For reception bookings, guests are advised to visit the resort in person in advance for event details.
+                <i class="fa-solid fa-circle-info mr-1"></i>{{#if (eq this.name 'Event Place')}}Free entrance for event guests (no pool access). {{/if}}For reception bookings, guests are advised to visit the resort in person in advance for event details.
               </p>
               {{/if}}
             </div>
