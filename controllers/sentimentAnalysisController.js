@@ -457,10 +457,12 @@ export async function exportSentimentData(req, res) {
       bufferPages: true
     });
 
-    // Set response headers
+    // Set response headers (prevent browser caching so every export reflects live DB)
     const fileName = `sentiment-analysis-report-${new Date().toISOString().split('T')[0]}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
 
     doc.pipe(res);
 
@@ -470,7 +472,7 @@ export async function exportSentimentData(req, res) {
     doc.moveDown(0.4);
 
     const today = new Date();
-    const formattedDate = today.toLocaleDateString('en-US', { 
+    const formattedDate = today.toLocaleDateString('en-US', {
       year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
