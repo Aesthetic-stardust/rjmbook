@@ -433,7 +433,6 @@ function generateRecommendations(sentimentStats, aspectRatings, commonIssues) {
 export async function exportSentimentData(req, res) {
   try {
     const feedbacks = await Feedback.findAll({
-      where: { status: "approved" },
       include: [
         { model: Booking, include: [{ model: Room, include: [RoomType] }] },
         { model: Guest, attributes: ["id", "firstName", "lastName", "email"] }
