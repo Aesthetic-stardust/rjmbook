@@ -329,8 +329,10 @@ export async function staffRoomStatus(req, res) {
       return rj;
     });
 
+    const isReceptionVenue = (r) => /whole\s*resort|event\s*place/i.test(r.RoomType?.name || "");
     const roomItems = roomsWithStatus.filter(r => r.RoomType?.category !== "cottage");
-    const cottageItems = roomsWithStatus.filter(r => r.RoomType?.category === "cottage");
+    const cottageItems = roomsWithStatus.filter(r => r.RoomType?.category === "cottage" && !isReceptionVenue(r));
+    const venueItems = roomsWithStatus.filter(r => r.RoomType?.category === "cottage" && isReceptionVenue(r));
 
     const totalRooms    = rooms.length;
     const occupiedCount = occupiedRoomIds.size;
@@ -341,6 +343,12 @@ export async function staffRoomStatus(req, res) {
       rooms: roomsWithStatus,
       roomItems,
       cottageItems,
+      venueItems,
+      sections: [
+        { title: "Rooms", icon: "fa-bed", iconBoxClass: "bg-indigo-100 text-indigo-700", badgeClass: "badge-info", emptyText: "No rooms found", items: roomItems },
+        { title: "Cottages & Function Hall", icon: "fa-umbrella-beach", iconBoxClass: "bg-amber-100 text-amber-700", badgeClass: "badge-warning", emptyText: "No cottages found", items: cottageItems },
+        { title: "Event Place & Whole Resort", icon: "fa-champagne-glasses", iconBoxClass: "bg-purple-100 text-purple-700", badgeClass: "badge-info", emptyText: "No reception venues found", items: venueItems }
+      ],
       totalRooms,
       occupiedCount,
       availableCount,
