@@ -691,7 +691,7 @@ export async function showBooking(req, res) {
     if (bookingData.rateType === 'day' && bookingData.Room?.RoomType?.category !== 'cottage') {
       const m = String(bookingData.roomNotes || '').match(/Short-Time Stay \(3 Hours:\s*(\d{1,2}:\d{2}\s*[AP]M)\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M)\)/i);
       bookingData.shortStayStartLabel = m ? m[1] : '3-Hr Short Stay';
-      bookingData.shortStayEndLabel   = m ? m[2] : '3-Hr Short Stay';
+      bookingData.shortStayEndLabel = m ? m[2] : '3-Hr Short Stay';
     }
 
     // Compute balance due for display (avoids needing a subtract Handlebars helper)
@@ -715,11 +715,11 @@ export async function showBooking(req, res) {
     };
 
     const typeMeta = {
-      pending:     { label: "Pending",     badgeClass: "bg-amber-100 text-amber-700",   dotClass: "bg-amber-100 text-amber-600",   icon: "fa-clock" },
-      confirmed:   { label: "Confirmed",   badgeClass: "bg-emerald-100 text-emerald-700", dotClass: "bg-emerald-100 text-emerald-600", icon: "fa-circle-check" },
-      checked_in:  { label: "Checked In",  badgeClass: "bg-blue-100 text-blue-700",     dotClass: "bg-blue-100 text-blue-600",     icon: "fa-door-open" },
-      checked_out: { label: "Checked Out", badgeClass: "bg-gray-100 text-gray-700",     dotClass: "bg-gray-200 text-gray-600",     icon: "fa-flag-checkered" },
-      cancelled:   { label: "Cancelled",   badgeClass: "bg-red-100 text-red-700",       dotClass: "bg-red-100 text-red-600",       icon: "fa-circle-xmark" }
+      pending: { label: "Pending", badgeClass: "bg-amber-100 text-amber-700", dotClass: "bg-amber-100 text-amber-600", icon: "fa-clock" },
+      confirmed: { label: "Confirmed", badgeClass: "bg-emerald-100 text-emerald-700", dotClass: "bg-emerald-100 text-emerald-600", icon: "fa-circle-check" },
+      checked_in: { label: "Checked In", badgeClass: "bg-blue-100 text-blue-700", dotClass: "bg-blue-100 text-blue-600", icon: "fa-door-open" },
+      checked_out: { label: "Checked Out", badgeClass: "bg-gray-100 text-gray-700", dotClass: "bg-gray-200 text-gray-600", icon: "fa-flag-checkered" },
+      cancelled: { label: "Cancelled", badgeClass: "bg-red-100 text-red-700", dotClass: "bg-red-100 text-red-600", icon: "fa-circle-xmark" }
     };
 
     const notifications = await Notification.findAll({
@@ -746,13 +746,13 @@ export async function showBooking(req, res) {
     }
 
     const defaultMessages = {
-      pending:     `Booking #${booking.id} was submitted (Pending).`,
-      confirmed:   `Booking #${booking.id} was confirmed.`,
-      checked_in:  `Guest checked in for Booking #${booking.id}.`,
+      pending: `Booking #${booking.id} was submitted (Pending).`,
+      confirmed: `Booking #${booking.id} was confirmed.`,
+      checked_in: `Guest checked in for Booking #${booking.id}.`,
       checked_out: booking.earlyCheckoutDate
         ? `Guest checked out early on ${booking.earlyCheckoutDate}.`
         : `Guest checked out for Booking #${booking.id}.`,
-      cancelled:   booking.cancellationReason
+      cancelled: booking.cancellationReason
         ? `Booking #${booking.id} was cancelled. Reason: ${booking.cancellationReason}`
         : `Booking #${booking.id} was cancelled.`
     };
@@ -760,13 +760,13 @@ export async function showBooking(req, res) {
     const ciDate = String(booking.checkIn).slice(0, 10);
     const coDate = String(booking.earlyCheckoutDate || booking.checkOut).slice(0, 10);
     const isCottageOrDay = bookingData.Room?.RoomType?.category === "cottage" || booking.rateType === "day";
-    const defaultInTime  = isCottageOrDay ? "09:00:00+08:00" : "14:00:00+08:00";
+    const defaultInTime = isCottageOrDay ? "09:00:00+08:00" : "14:00:00+08:00";
     const defaultOutTime = isCottageOrDay ? "22:00:00+08:00" : "12:00:00+08:00";
 
-    const nominalInMs  = new Date(`${ciDate}T${defaultInTime}`).getTime();
+    const nominalInMs = new Date(`${ciDate}T${defaultInTime}`).getTime();
     const nominalOutMs = Math.max(nominalInMs + 3 * 3600 * 1000, new Date(`${coDate}T${defaultOutTime}`).getTime());
-    const createdMs    = new Date(booking.createdAt).getTime();
-    const updatedMs    = new Date(booking.updatedAt).getTime();
+    const createdMs = new Date(booking.createdAt).getTime();
+    const updatedMs = new Date(booking.updatedAt).getTime();
 
     const pendingMs = createdMs <= nominalInMs
       ? createdMs
@@ -791,11 +791,11 @@ export async function showBooking(req, res) {
     const cancelledMs = cancelledNotifMs ? Math.max(pendingMs, cancelledNotifMs) : Math.max(pendingMs, updatedMs);
 
     const stageTimestampMs = {
-      pending:     pendingMs,
-      confirmed:   confirmedMs,
-      checked_in:  checkedInMs,
+      pending: pendingMs,
+      confirmed: confirmedMs,
+      checked_in: checkedInMs,
       checked_out: checkedOutMs,
-      cancelled:   cancelledMs
+      cancelled: cancelledMs
     };
 
     const statusTimeline = targetStages.map((stage) => {
@@ -878,14 +878,59 @@ export async function updateBooking(req, res) {
       }
     }
 
-    // Prevent confirming a pending booking whose check-in date has already passed
-    if (status === 'confirmed' && booking.status === 'pending') {
+    // Prevent confirming/reactivating a booking whose check-in date has already passed
+    if (status === 'confirmed' && (booking.status === 'pending' || booking.status === 'cancelled')) {
       const today = getManilaToday();
       const bookingCheckIn = String(booking.checkIn).slice(0, 10);
       if (bookingCheckIn < today) {
         return res.status(400).json({
           success: false,
-          error: `Cannot confirm this booking — the check-in date (${bookingCheckIn}) has already passed.`
+          error: `Cannot ${booking.status === 'cancelled' ? 'reactivate' : 'confirm'} this booking — the check-in date (${bookingCheckIn}) has already passed.`
+        });
+      }
+    }
+
+    // When reactivating a cancelled booking, ensure the room (or Whole Resort) isn't already taken
+    if (status === 'confirmed' && booking.status === 'cancelled') {
+      const reqWindow = getBookingWindowMs({
+        checkIn: booking.checkIn,
+        checkOut: booking.checkOut,
+        category: booking.Room?.RoomType?.category,
+        rateType: booking.rateType,
+        roomNotes: booking.roomNotes
+      });
+      const isWholeResort = /whole\s*resort/i.test(booking.Room?.RoomType?.name || "");
+      const candidates = await Booking.findAll({
+        where: {
+          id: { [Op.ne]: booking.id },
+          status: { [Op.notIn]: ["cancelled", "checked_out"] },
+          checkIn: { [Op.lte]: booking.checkOut },
+          checkOut: { [Op.gte]: booking.checkIn }
+        },
+        attributes: ["id", "roomId", "checkIn", "checkOut", "rateType", "roomNotes"],
+        include: [{
+          model: Room,
+          attributes: ["id"],
+          required: false,
+          include: [{ model: RoomType, attributes: ["name", "category"], required: false }]
+        }]
+      });
+      const conflict = candidates.find((b) => {
+        const bIsWhole = /whole\s*resort/i.test(b.Room?.RoomType?.name || "");
+        if (!isWholeResort && !bIsWhole && b.roomId !== booking.roomId) return false;
+        const bWindow = getBookingWindowMs({
+          checkIn: b.checkIn,
+          checkOut: b.checkOut,
+          category: b.Room?.RoomType?.category,
+          rateType: b.rateType,
+          roomNotes: b.roomNotes
+        });
+        return windowsOverlap(bWindow, reqWindow);
+      });
+      if (conflict) {
+        return res.status(409).json({
+          success: false,
+          error: "Cannot reactivate this booking — the room (or Whole Resort) is already booked for these dates."
         });
       }
     }
