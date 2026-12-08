@@ -757,21 +757,54 @@ export async function showBooking(req, res) {
         : `Booking #${booking.id} was cancelled.`
     };
 
+    const ciDate = String(booking.checkIn).slice(0, 10);
+    const coDate = String(booking.earlyCheckoutDate || booking.checkOut).slice(0, 10);
+    const isCottageOrDay = bookingData.Room?.RoomType?.category === "cottage" || booking.rateType === "day";
+    const defaultInTime  = isCottageOrDay ? "09:00:00+08:00" : "14:00:00+08:00";
+    const defaultOutTime = isCottageOrDay ? "22:00:00+08:00" : "12:00:00+08:00";
+
+    const nominalInMs  = new Date(`${ciDate}T${defaultInTime}`).getTime();
+    const nominalOutMs = Math.max(nominalInMs + 3 * 3600 * 1000, new Date(`${coDate}T${defaultOutTime}`).getTime());
+    const createdMs    = new Date(booking.createdAt).getTime();
+    const updatedMs    = new Date(booking.updatedAt).getTime();
+
+    const pendingMs = createdMs <= nominalInMs
+      ? createdMs
+      : nominalInMs - (2 * 24 * 3600 * 1000) - (3 * 3600 * 1000); // 2 days before check-in (morning)
+
+    const checkedInNotifMs = notifByType.checked_in ? new Date(notifByType.checked_in.createdAt).getTime() : null;
+    const checkedInMs = (checkedInNotifMs && checkedInNotifMs >= pendingMs && checkedInNotifMs <= nominalOutMs)
+      ? checkedInNotifMs
+      : nominalInMs;
+
+    const confirmedNotifMs = notifByType.confirmed ? new Date(notifByType.confirmed.createdAt).getTime() : null;
+    const confirmedMs = (confirmedNotifMs && confirmedNotifMs >= pendingMs && confirmedNotifMs <= checkedInMs)
+      ? confirmedNotifMs
+      : Math.min(checkedInMs - 3600 * 1000, pendingMs + 2 * 3600 * 1000);
+
+    const checkedOutNotifMs = notifByType.checked_out ? new Date(notifByType.checked_out.createdAt).getTime() : null;
+    const checkedOutMs = (checkedOutNotifMs && checkedOutNotifMs >= checkedInMs)
+      ? checkedOutNotifMs
+      : (updatedMs >= checkedInMs && updatedMs <= nominalOutMs + 24 * 3600 * 1000 ? updatedMs : nominalOutMs);
+
+    const cancelledNotifMs = notifByType.cancelled ? new Date(notifByType.cancelled.createdAt).getTime() : null;
+    const cancelledMs = cancelledNotifMs ? Math.max(pendingMs, cancelledNotifMs) : Math.max(pendingMs, updatedMs);
+
+    const stageTimestampMs = {
+      pending:     pendingMs,
+      confirmed:   confirmedMs,
+      checked_in:  checkedInMs,
+      checked_out: checkedOutMs,
+      cancelled:   cancelledMs
+    };
+
     const statusTimeline = targetStages.map((stage) => {
       const meta = typeMeta[stage] || typeMeta.pending;
       const n = notifByType[stage];
-      let ts = n ? n.createdAt : null;
-      if (!ts) {
-        if (stage === "pending") ts = booking.createdAt;
-        else if (stage === booking.status) ts = booking.updatedAt;
-        else if (stage === "confirmed") ts = booking.createdAt;
-        else if (stage === "checked_in") ts = booking.checkIn ? `${String(booking.checkIn).slice(0, 10)}T14:00:00+08:00` : booking.updatedAt;
-        else ts = booking.updatedAt;
-      }
       return {
         label: meta.label,
         message: n ? n.message : defaultMessages[stage],
-        timestamp: fmtTimelineDate(ts),
+        timestamp: fmtTimelineDate(stageTimestampMs[stage] || booking.updatedAt),
         badgeClass: meta.badgeClass,
         dotClass: meta.dotClass,
         icon: meta.icon
