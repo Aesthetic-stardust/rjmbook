@@ -83,10 +83,10 @@ export async function sentimentAnalysisDashboard(req, res) {
     topPositiveFeedback.sort((a, b) => b.sentimentScore - a.sentimentScore);
     topNegativeFeedback.sort((a, b) => a.sentimentScore - b.sentimentScore);
 
-    // Calculate sentiment statistics from phrase-level positive & negative entries
-    const positiveCount = topPositiveFeedback.length;
-    const negativeCount = topNegativeFeedback.length;
-    const totalFeedback = positiveCount + negativeCount;
+    // Calculate overall sentiment statistics from actual feedback reviews (matches PDF export & Admin Dashboard)
+    const totalFeedback = feedbacks.length;
+    const positiveCount = feedbacks.filter(f => f.sentiment === "positive").length;
+    const negativeCount = feedbacks.filter(f => f.sentiment === "negative").length;
 
     const sentimentStats = {
       total: totalFeedback,
