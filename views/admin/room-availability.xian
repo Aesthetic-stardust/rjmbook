@@ -119,17 +119,17 @@
         </div>
       </div>
 
-      <!-- Rooms Section -->
-      <div class="mb-8">
+      {{#each sections}}
+      <div class="mb-8 last:mb-0">
         <div class="flex items-center gap-2.5 mb-4">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-teal-100 text-teal-700">
-            <i class="fa-solid fa-bed text-sm"></i>
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center {{this.iconBoxClass}}">
+            <i class="fa-solid {{this.icon}} text-sm"></i>
           </div>
-          <h3 class="text-base font-bold text-gray-800">Rooms</h3>
-          <span class="badge badge-teal text-xs">{{roomItems.length}}</span>
+          <h3 class="text-base font-bold text-gray-800">{{this.title}}</h3>
+          <span class="badge {{this.badgeClass}} text-xs">{{this.items.length}}</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-          {{#each roomItems}}
+          {{#each this.items}}
           <div class="card p-4 text-center transition-all hover:shadow-lg cursor-default
             {{#if this.isOccupied}}border-red-200{{else if this.unitAvailable}}border-green-200{{else}}border-gray-200 opacity-60{{/if}}"
                style="border-top: 3px solid {{#if this.isOccupied}}#ef4444{{else if this.unitAvailable}}#22c55e{{else}}#d1d5db{{/if}};">
@@ -158,58 +158,13 @@
           </div>
           {{else}}
           <div class="col-span-full text-center py-8 text-gray-400">
-            <i class="fa-solid fa-bed text-3xl mb-2 block"></i>
-            No rooms found
+            <i class="fa-solid {{this.icon}} text-3xl mb-2 block"></i>
+            {{this.emptyText}}
           </div>
           {{/each}}
         </div>
       </div>
-
-      <!-- Cottages Section -->
-      <div>
-        <div class="flex items-center gap-2.5 mb-4">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-100 text-amber-700">
-            <i class="fa-solid fa-umbrella-beach text-sm"></i>
-          </div>
-          <h3 class="text-base font-bold text-gray-800">Cottages</h3>
-          <span class="badge badge-warning text-xs">{{cottageItems.length}}</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-          {{#each cottageItems}}
-          <div class="card p-4 text-center transition-all hover:shadow-lg cursor-default
-            {{#if this.isOccupied}}border-red-200{{else if this.unitAvailable}}border-green-200{{else}}border-gray-200 opacity-60{{/if}}"
-               style="border-top: 3px solid {{#if this.isOccupied}}#ef4444{{else if this.unitAvailable}}#22c55e{{else}}#d1d5db{{/if}};">
-            <div class="flex justify-center mb-2">
-              <div class="w-3 h-3 rounded-full
-                {{#if this.isOccupied}}bg-red-400
-                {{else if this.unitAvailable}}bg-green-400
-                {{else}}bg-gray-300{{/if}}"></div>
-            </div>
-            <p class="font-bold text-gray-800 text-sm mb-0.5">{{this.roomNumber}}</p>
-            <p class="text-xs text-gray-500 mb-2">{{this.RoomType.name}}</p>
-            {{#if this.isOccupied}}
-            <div class="text-xs text-red-600 font-medium">
-              {{#if this.currentBooking}}
-              <p class="truncate">{{this.currentBooking.Guest.firstName}} {{this.currentBooking.Guest.lastName}}</p>
-              <p class="text-gray-400">Out: {{this.currentBooking.checkOut}}</p>
-              {{else}}
-              <p>Occupied</p>
-              {{/if}}
-            </div>
-            {{else if this.unitAvailable}}
-            <p class="text-xs text-green-600 font-medium">Available</p>
-            {{else}}
-            <p class="text-xs text-gray-400 font-medium">Unavailable</p>
-            {{/if}}
-          </div>
-          {{else}}
-          <div class="col-span-full text-center py-8 text-gray-400">
-            <i class="fa-solid fa-umbrella-beach text-3xl mb-2 block"></i>
-            No cottages found
-          </div>
-          {{/each}}
-        </div>
-      </div>
+      {{/each}}
 
     </div>
   </main>
