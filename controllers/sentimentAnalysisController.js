@@ -343,13 +343,12 @@ function extractCommonIssues(negativeComments) {
   const issues = {};
 
   const keywords = {
-    "cleanliness": ["dirty", "clean", "dust", "stain", "mess", "messy"],
-    "noise": ["noise", "noisy", "loud", "quiet"],
-    "service": ["service", "staff", "rude", "unhelpful", "slow"],
-    "amenities": ["amenity", "amenities", "broken", "facility", "facilities"],
-    "maintenance": ["broken", "damaged", "maintenance", "repair", "leaky", "ac", "wifi"],
-    "value": ["expensive", "overpriced", "worth", "value"],
-    "food": ["food", "taste", "fresh", "cold", "hot", "quality"]
+    "cleanliness": ["dirty", "clean", "dust", "stain", "mess", "messy", "madumi", "marumi", "dumi", "alikabok", "kalat", "makalat", "mabaho", "amoy", "panghi"],
+    "noise": ["noise", "noisy", "loud", "quiet", "maingay", "ingay"],
+    "service": ["service", "staff", "rude", "unhelpful", "slow", "serbisyo", "mabagal", "masungit", "bastos", "matagal", "suplado", "suplada"],
+    "amenities": ["amenity", "amenities", "broken", "facility", "facilities", "pool", "kulang", "luma"],
+    "maintenance": ["broken", "damaged", "maintenance", "repair", "leaky", "ac", "aircon", "wifi", "signal", "sira", "sirang", "tulo", "tumutulo", "barado", "mainit", "mahina"],
+    "value": ["expensive", "overpriced", "worth", "value", "mahal", "sayang", "hindi sulit", "presyo"]
   };
 
   negativeComments.forEach(feedback => {
