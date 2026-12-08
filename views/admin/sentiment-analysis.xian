@@ -263,44 +263,62 @@
   <!-- Top Positive Feedback -->
   <div class="feedback-section positive-section">
     <h2>⭐ Top Positive Feedback</h2>
-    <div class="feedback-cards">
-      {{#each topPositiveFeedback}}
-        <div class="feedback-card positive">
-          <div class="feedback-header">
-            <span class="guest-name">{{#if this.Guest}}{{this.Guest.firstName}} {{this.Guest.lastName}}{{else}}Anonymous Guest{{/if}}</span>
-            <span class="feedback-rating" style="color: #f59e0b; letter-spacing: 2px;">{{stars this.rating}}</span>
-            <span class="sentiment-badge positive">{{this.sentiment}}</span>
-          </div>
-          <div class="feedback-comment">{{this.comment}}</div>
-          <div class="feedback-footer">
-            <span class="feedback-date">{{formatDate this.createdAt}}</span>
-          </div>
-        </div>
-      {{else}}
-        <div class="no-data">No positive feedback available</div>
-      {{/each}}
+    <div class="room-sentiment-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Guest</th>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Sentiment</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each topPositiveFeedback}}
+            <tr>
+              <td><strong>{{#if this.Guest}}{{this.Guest.firstName}} {{this.Guest.lastName}}{{else}}Anonymous Guest{{/if}}</strong></td>
+              <td style="color: #f59e0b; letter-spacing: 1px; white-space: nowrap;">{{stars this.rating}}</td>
+              <td>{{this.comment}}</td>
+              <td><span class="sentiment-badge positive">{{this.sentiment}}</span></td>
+              <td style="white-space: nowrap; color: #64748b; font-size: 12px;">{{formatDate this.createdAt}}</td>
+            </tr>
+          {{else}}
+            <tr><td colspan="5" class="no-data">No positive feedback available</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
     </div>
   </div>
 
   <!-- Top Negative Feedback -->
   <div class="feedback-section negative-section">
     <h2>⚠️ Top Negative Feedback (Action Required)</h2>
-    <div class="feedback-cards">
-      {{#each topNegativeFeedback}}
-        <div class="feedback-card negative">
-          <div class="feedback-header">
-            <span class="guest-name">{{#if this.Guest}}{{this.Guest.firstName}} {{this.Guest.lastName}}{{else}}Anonymous Guest{{/if}}</span>
-            <span class="feedback-rating" style="color: #f59e0b; letter-spacing: 2px;">{{stars this.rating}}</span>
-            <span class="sentiment-badge negative">{{this.sentiment}}</span>
-          </div>
-          <div class="feedback-comment">{{this.comment}}</div>
-          <div class="feedback-footer">
-            <span class="feedback-date">{{formatDate this.createdAt}}</span>
-          </div>
-        </div>
-      {{else}}
-        <div class="no-data">No negative feedback available</div>
-      {{/each}}
+    <div class="room-sentiment-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Guest</th>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Sentiment</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each topNegativeFeedback}}
+            <tr>
+              <td><strong>{{#if this.Guest}}{{this.Guest.firstName}} {{this.Guest.lastName}}{{else}}Anonymous Guest{{/if}}</strong></td>
+              <td style="color: #f59e0b; letter-spacing: 1px; white-space: nowrap;">{{stars this.rating}}</td>
+              <td>{{this.comment}}</td>
+              <td><span class="sentiment-badge negative">{{this.sentiment}}</span></td>
+              <td style="white-space: nowrap; color: #64748b; font-size: 12px;">{{formatDate this.createdAt}}</td>
+            </tr>
+          {{else}}
+            <tr><td colspan="5" class="no-data">No negative feedback available</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
     </div>
   </div>
 
