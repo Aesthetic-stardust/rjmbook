@@ -949,8 +949,12 @@ export async function updateBooking(req, res) {
 
     const hadPendingPaymentProof = status === 'confirmed' && booking.paymentStatus === 'for_verification';
     booking.status = status;
-    if (hadPendingPaymentProof) {
+    if (status === 'confirmed') {
       booking.paymentStatus = 'paid';
+      if (booking.downPaymentAmount === null || booking.downPaymentAmount === undefined) {
+        const pct = booking.downPaymentPercent ?? 0;
+        booking.downPaymentAmount = parseFloat(((parseFloat(booking.totalAmount || 0) * pct) / 100).toFixed(2));
+      }
     }
     if (cancellationReason) booking.cancellationReason = cancellationReason;
     if (earlyCheckoutDate) booking.earlyCheckoutDate = earlyCheckoutDate;
