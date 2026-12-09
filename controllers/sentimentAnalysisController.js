@@ -345,7 +345,7 @@ function extractCommonIssues(negativeComments) {
   const keywords = {
     "cleanliness": ["dirty", "clean", "dust", "stain", "mess", "messy", "madumi", "marumi", "dumi", "alikabok", "kalat", "makalat", "mabaho", "amoy", "panghi"],
     "noise": ["noise", "noisy", "loud", "quiet", "maingay", "ingay"],
-    "service": ["service", "staff", "rude", "unhelpful", "slow", "serbisyo", "mabagal", "masungit", "bastos", "matagal", "suplado", "suplada"],
+    "service": ["service", "staff", "rude", "unhelpful", "slow", "serbisyo", "mabagal", "masungit", "bastos", "matagal", "suplado", "suplada", "maldita", "maldito", "receptionist"],
     "amenities": ["amenity", "amenities", "broken", "facility", "facilities", "pool", "kulang", "luma"],
     "maintenance": ["broken", "damaged", "maintenance", "repair", "leaky", "ac", "aircon", "wifi", "signal", "sira", "sirang", "tulo", "tumutulo", "barado", "mainit", "mahina"],
     "value": ["expensive", "overpriced", "worth", "value", "mahal", "sayang", "hindi sulit", "presyo"]

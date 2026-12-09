@@ -86,7 +86,7 @@ export class SentimentAnalysisService {
     this.negativeWords = [
       "terrible", "awful", "horrible", "bad", "poor", "disappointing", "disappointed",
       "disgusting", "dirty", "uncomfortable", "rude", "unhelpful", "expensive", "overpriced",
-      "loud", "noisy", "small", "cold", "hot", "broken", "damaged", "leaking", "leak",
+      "loud", "noisy", "noise", "unbearable", "small", "cold", "hot", "broken", "damaged", "leaking", "leak",
       "slow", "late", "wrong", "mistake", "issue", "problem", "complained",
       "hate", "hated", "worst", "upset", "angry", "annoyed",
       "disgusted", "frustrated", "unaccommodating", "unfriendly", "inattentive",
@@ -151,7 +151,7 @@ export class SentimentAnalysisService {
       "mahal", // expensive (negative context)
       "maingay", "ingay",
       "marumi", "dumi", "madumi", "mabaho",
-      "masama", "sama",
+      "masama", "sama", "maldita", "maldito",
       "hindi", // negation — handled separately
       "malayo", // far (negative for location)
       "mabagal", "bagal",
